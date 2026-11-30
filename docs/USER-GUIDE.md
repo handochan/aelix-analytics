@@ -30,8 +30,7 @@ kit은 이미 만든 프로젝트의 Pillow를 올리지 않습니다. 이전 ki
 PACK=/path/to/aelix-analytics                          # 이 저장소를 받은 위치
 cd $PACK && uv build                                   # dist/aelix_analytics-<버전>-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-<버전>-py3-none-any.whl        # 사람용 `analytics` (Windows: analytics.exe)
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
-  --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
 ```
 
 `<버전>`은 체크아웃의 `pyproject.toml`에 있는 버전입니다(README의 명령에는 이 버전의 파일 이름이 있습니다).
@@ -61,8 +60,7 @@ PyPI의 배포본은 이름으로 설치합니다. 게시한 버전과 그 파�
 
 ```sh
 uv tool install --python 3.12 aelix-analytics                    # 사람용 `analytics`
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
-  --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
 ```
 
 - 업그레이드: `uv tool upgrade aelix-analytics`, aelix와 함께 설치했으면 `uv tool upgrade aelix`(aelix 0.1.0b2는 그대로 두고

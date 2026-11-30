@@ -103,8 +103,7 @@ uv tool install --python 3.12 aelix-analytics     # the analytics command alone
 ```
 
 ```sh
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
-  --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
 ```
 
 Make the demo (synthetic sales data, three runs, notes and a rerun check; no model) and open it:
@@ -139,8 +138,7 @@ From a checkout:
 ```sh
 cd /path/to/aelix-analytics && uv build     # dist/aelix_analytics-0.32.1-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-0.32.1-py3-none-any.whl
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
-  --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
 ```
 
 Without installing, `bin/analytics` (POSIX) is the same command, and
