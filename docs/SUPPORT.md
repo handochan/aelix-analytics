@@ -80,7 +80,7 @@ CI-0.32.1에서 확인한 것(artifact가 지워지므로 여기에 요약한다
 |---|---|---|
 | 0.1.0b2 | `verified`: 체크아웃의 확장 파일을 aelix의 확장 로더로 로드해 도구·명령·hook을 부르는 통합 시험(3.12·3.11), 후보 wheel의 결합(`aelix extension verify`가 `BOUND`)과 로드, 설치본 확장의 도구로 만든 프로젝트 | REL-0.32.1, CI-0.32.1(세 OS) |
 | 0.1.0b2의 프로세스에 체크아웃의 확장을 줌(`aelix --mode json -p … -e <확장>`) | `verified`: 세 OS에서 가짜 모델 서버로 도구를 부르는 평가 하네스의 시험(dry-run). macOS에서는 실제 모델로도 돌았다(E4) | CI-0.32.1, E4 |
-| 0.1.0b2보다 새 버전 | `not run`(2026-10-07에 PyPI에 없음) | |
+| 0.1.0b2보다 새 버전 | `not run`: 2026-10-07에는 PyPI에 없었고, 2026-11-25·26에 0.1.0·0.1.1이 올라왔으나 실행하지 않았다 | [#219](https://github.com/handochan/aelix-analytics/issues/219) |
 | 사람이 쓰는 대화형 세션 | `not run`: 위 시험은 로더·도구를 직접 부르거나 비대화 실행으로 돈다. Windows의 실제 aelix 세션도 실행하지 않았다 | [현재 계약 F·G](CONTRACTS.md#g-약속하지-않는-것) |
 | 실제 모델과의 실행 | 측정함: macOS에서 gpt-6.1-sol과 OpenRouter의 Qwen3.8 27B. 판정은 아래 '모델' | E4 |
 
@@ -107,6 +107,13 @@ CI-0.32.1에서 확인한 것(artifact가 지워지므로 여기에 요약한다
 | `--with-executables-from aelix-analytics`를 wheel 경로로 | `expected`: 위의 이름 설치와 같은 uv 경로이고 wheel 경로로는 실행하지 않았다 | `expected` | `expected` | |
 | 이전 버전 위의 업그레이드: kit 0.25.0 wheel(`660beb63…`, Q17에서 쓴 것. 그 commit을 다시 빌드하면 Linux·macOS에서는 같은 바이트, Windows에서는 zip 헤더만 다르고 멤버와 내용이 같다) → 후보. 같은 `uv tool install` 줄을 새 wheel로, 위의 색인과 aelix 경로. 이전 버전이 만든 프로젝트를 이어 씀 | `verified` | `verified` | `verified` | `test_a_newer_wheel_file_replaces_the_earlier_one`, 위의 네 시험 |
 | 실제 PyPI에서 이름으로 설치: `uv tool install --python 3.12 aelix-analytics`, aelix와 함께(`--with aelix-analytics --with-executables-from aelix-analytics`), `aelix extension install aelix-analytics==0.32.1`과 그 제거 | `not run`(관련: loopback 색인에서 앞선 판을 올리는 위 행들) | `not run`(같음) | `verified`(PUB-0.32.1) | PUB-0.32.1 |
+
+위 `aelix==0.1.0b2`의 행들은 그 증거의 때(2026-11-22까지)의 결과다. aelix 0.1.0b2는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`를
+같은 베타로 고정하는데, 2026-11-25에 이 셋의 정식판(0.1.0)이 PyPI에 올라온 뒤로 uv 0.12 미만은 `aelix==0.1.0b2`만 적은 줄을 해석하지 못한다
+(`No solution found`, [#219](https://github.com/handochan/aelix-analytics/issues/219)). uv 0.12.0·0.13.10은 그 줄도 그 베타로 해석했다(2026-11-30,
+macOS에서 해석만 확인. uv 0.12.0부터 프리릴리스 기본값이 바뀜).
+README와 [사용 안내](USER-GUIDE.md#설치본wheel으로-쓰기)의 aelix 줄은 네 패키지를 모두 적고, `tests/test_packaging.py`의 위 시험들이 그 줄로 돈다.
+0.32.1의 PyPI 페이지(그 버전의 README)에는 앞의 줄이 남아 있다.
 
 ## 모델
 

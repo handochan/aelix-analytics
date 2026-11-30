@@ -92,7 +92,8 @@ uv tool install --python 3.12 aelix-analytics     # analytics 명령만
 ```
 
 ```sh
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, 확장, analytics
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
+  --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, 확장, analytics
 ```
 
 데모(합성 매출 데이터, 실행 세 개, 메모, 재실행 검증. 모델 없음)를 만들고 엽니다.
@@ -113,17 +114,21 @@ aelix를 설치했다면 `cd ~/analyses/demo && aelix`로 켭니다. `/analytics
 | 원하는 것 | 명령 |
 |---|---|
 | `analytics` 명령 | `uv tool install --python 3.12 aelix-analytics` |
-| 확장을 넣은 aelix(같은 `analytics` 포함) | `uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics` |
+| 확장을 넣은 aelix(같은 `analytics` 포함) | [5분 시작](#5분-시작)의 둘째 명령 |
 | 첫째에서 둘째로 옮기기 | `uv tool uninstall aelix-analytics` 뒤에 둘째 줄 |
 | 업그레이드 | `uv tool upgrade aelix-analytics` 또는 `uv tool upgrade aelix`. 그 뒤 aelix를 다시 시작 |
 | 제거 | `uv tool uninstall aelix-analytics` 또는 `uv tool uninstall aelix` |
+
+aelix 0.1.0b2는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`를 같은 베타로 고정합니다. 이 패키지들에 정식판이 나왔으므로
+aelix 설치 줄은 네 패키지를 모두 적습니다. 적지 않으면 uv 0.12 미만은 그 베타를 설치하지 않습니다.
 
 체크아웃에서 만들 때:
 
 ```sh
 cd /path/to/aelix-analytics && uv build     # dist/aelix_analytics-0.32.1-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-0.32.1-py3-none-any.whl
-uv tool install --python 3.12 aelix==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
+  --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
 ```
 
 설치하지 않고 쓸 때는 `bin/analytics`(POSIX)가 같은 명령이고, `aelix -e /path/to/aelix-analytics/extension/aelix_analytics.py`가 한
@@ -229,7 +234,8 @@ cd /path/to/aelix-analytics
 uv sync --locked
 uv run --locked pytest -q --timeout 600 --timeout-method=thread   # kit, 런처, 배포본(wheel을 빌드해 새 환경에 설치)
 AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest -q --timeout 600 --timeout-method=thread tests/test_packaging.py   # aelix 0.1.0b2와 실제 uv로 끝까지 (네트워크)
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
+  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
   python -m pytest -q -p no:cacheprovider --timeout 300 --timeout-method=thread tests/test_extension.py tests/test_asset_extension.py \
   tests/test_checkpoint_extension.py tests/test_usage_report.py tests/test_agent_cli.py \
   tests/test_panel_extension.py   # aelix 통합 (CI와 같은 환경)

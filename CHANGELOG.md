@@ -160,6 +160,9 @@ Aelix Analytics에서 사용자에게 보이는 변경을 적습니다. 형식�
   프롬프트가 넣은 세션을 써서, 그 전의 `/analytics record` 등은 세션 없이 기록됐습니다.
 - #211: Workspace의 run 페이지에서 입력 설명이 SDK를 옛 이름 `lab.*`으로 불렀습니다. 이제 `analytics.*`로 부르고, kit 0.8.0 전에
   기록한 run의 `via`는 `lab.*`으로 보인다고 덧붙입니다(영어·한국어). README의 run 그림도 새 문구로 다시 찍었습니다.
+- #219(게시 뒤): aelix 0.1.0b2가 같은 베타로 고정하는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`에 정식판이 나온 뒤(2026-11-25)로
+  uv 0.12 미만에서 README의 aelix 설치 줄(`aelix==0.1.0b2`만 적음)이 `No solution found`로 끝났습니다. README·사용 안내의 aelix 줄은 이제
+  네 패키지를 모두 적습니다. 0.32.1의 PyPI 페이지(그 버전의 README)에는 앞의 줄이 남아 있습니다.
 
 ## [0.32.0] - 2026-10-30
 

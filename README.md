@@ -103,7 +103,8 @@ uv tool install --python 3.12 aelix-analytics     # the analytics command alone
 ```
 
 ```sh
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
+  --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
 ```
 
 Make the demo (synthetic sales data, three runs, notes and a rerun check; no model) and open it:
@@ -125,17 +126,21 @@ environment (Python 3.12 or newer), never in aelix's. The targets are Linux, mac
 | You want | Run |
 |---|---|
 | The `analytics` command | `uv tool install --python 3.12 aelix-analytics` |
-| aelix with the extension, and the same `analytics` | `uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics` |
+| aelix with the extension, and the same `analytics` | The second command under [Quick start](#quick-start) |
 | To switch from the first to the second | `uv tool uninstall aelix-analytics`, then the second line |
 | To upgrade | `uv tool upgrade aelix-analytics` or `uv tool upgrade aelix`, then restart aelix |
 | To uninstall | `uv tool uninstall aelix-analytics` or `uv tool uninstall aelix` |
+
+aelix 0.1.0b2 pins `aelix-agent-core`, `aelix-ai` and `aelix-coding-agent` to the same beta. Those packages now have
+final releases, so the aelix lines name all four; uv before 0.12 would not install the beta otherwise.
 
 From a checkout:
 
 ```sh
 cd /path/to/aelix-analytics && uv build     # dist/aelix_analytics-0.32.1-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-0.32.1-py3-none-any.whl
-uv tool install --python 3.12 aelix==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
+  --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
 ```
 
 Without installing, `bin/analytics` (POSIX) is the same command, and
@@ -249,7 +254,8 @@ cd /path/to/aelix-analytics
 uv sync --locked
 uv run --locked pytest -q --timeout 600 --timeout-method=thread   # the kit, the launcher, and the wheel installed in a fresh environment
 AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest -q --timeout 600 --timeout-method=thread tests/test_packaging.py   # end to end with aelix 0.1.0b2 and real uv (network)
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
+  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
   python -m pytest -q -p no:cacheprovider --timeout 300 --timeout-method=thread tests/test_extension.py tests/test_asset_extension.py \
   tests/test_checkpoint_extension.py tests/test_usage_report.py tests/test_agent_cli.py \
   tests/test_panel_extension.py   # the aelix integration, as in CI

@@ -30,10 +30,13 @@ kit은 이미 만든 프로젝트의 Pillow를 올리지 않습니다. 이전 ki
 PACK=/path/to/aelix-analytics                          # 이 저장소를 받은 위치
 cd $PACK && uv build                                   # dist/aelix_analytics-<버전>-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-<버전>-py3-none-any.whl        # 사람용 `analytics` (Windows: analytics.exe)
-uv tool install --python 3.12 aelix==0.1.0b2 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
+  --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
 ```
 
 `<버전>`은 체크아웃의 `pyproject.toml`에 있는 버전입니다(README의 명령에는 이 버전의 파일 이름이 있습니다).
+aelix 0.1.0b2는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`를 같은 베타로 고정합니다. 이 패키지들에 정식판이 나왔으므로(2026-11-25)
+aelix를 설치하는 줄은 네 패키지를 모두 적습니다. 적지 않으면 uv 0.12 미만은 그 베타를 설치하지 못하고 `No solution found`로 끝납니다.
 
 새 wheel로 바꿀 때는 같은 줄을 새 파일로 다시 실행합니다. 이전 wheel의 파일은 남지 않습니다.
 
@@ -45,8 +48,7 @@ uv tool install --python 3.12 aelix==0.1.0b2 --with dist/aelix_analytics-<버전
   보여 줍니다. `aelix extension install <wheel> --yes`로도 설치할 수 있고, `aelix extension remove aelix-analytics --yes`가
   지웁니다. 새 wheel로 바꿀 때도 새 파일을 `aelix extension install`로 설치하세요. aelix 0.1.0b2의 `aelix extension update`는
   경로로 설치한 wheel을 새로 받지 않고, 처음 설치한 경로의 wheel을 다시 설치합니다(이전 버전으로 돌아감).
-- aelix와 같은 환경에서 `analytics`도 쓰려면 `uv tool install aelix==0.1.0b2 --with <wheel> --with-executables-from
-  aelix-analytics`처럼 설치합니다. `analytics`를 따로 설치하면 kit이 두 벌이 되므로 둘을 함께 업그레이드하세요.
+- aelix와 같은 환경에서 `analytics`도 쓰려면 위 aelix 줄에 `--with-executables-from aelix-analytics`를 더해 설치합니다. `analytics`를 따로 설치하면 kit이 두 벌이 되므로 둘을 함께 업그레이드하세요.
 - 설치본을 업그레이드한 뒤에는 aelix를 다시 시작하세요(`/reload`로는 새 코드가 로드되지 않습니다).
 - aelix를 다시 설치하면(`install.sh`, `uv tool install --force aelix`) 함께 넣은 이 wheel이 빠집니다. 다시 설치하세요.
 - **체크아웃의 symlink와 함께 두지 마세요.** 아래 `~/.aelix/agent/extensions/aelix_analytics.py` symlink가 있으면 aelix는
@@ -59,7 +61,8 @@ PyPI의 배포본은 이름으로 설치합니다. 게시한 버전과 그 파�
 
 ```sh
 uv tool install --python 3.12 aelix-analytics                    # 사람용 `analytics`
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
+uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 \
+  --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
 ```
 
 - 업그레이드: `uv tool upgrade aelix-analytics`, aelix와 함께 설치했으면 `uv tool upgrade aelix`(aelix 0.1.0b2는 그대로 두고

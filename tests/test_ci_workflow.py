@@ -8,7 +8,8 @@ same:
 - the pytest and pytest-timeout the isolated legs install (`--with pytest==…`) and the ones uv.lock
   holds, so updating the lock cannot leave those legs on other versions, and the guide's commands;
 - the aelix version: one in every leg, the same in the guide's and the READMEs' commands (English and
-  Korean, Issue #209);
+  Korean, Issue #209), and every command that installs aelix names, at that version, the three
+  packages aelix pins to it (Issue #219);
 - the aelix legs: every test module that skips itself without aelix (a module-level
   `pytest.importorskip("aelix_coding_agent")`) is in both legs, and the guide's command runs the same
   files. A module left out runs nowhere: the development environment has no aelix, so it skips there
@@ -107,6 +108,26 @@ def test_one_aelix_version_in_the_ci_the_guide_and_the_readme():
     assert set(re.findall(r"aelix==([^\s`]+)", "\n".join(commands(GUIDE)))) == pins
     for readme in READMES:
         assert set(re.findall(r"aelix==([^\s`]+)", "\n".join(commands(readme)))) == pins
+
+
+# aelix 0.1.0b2 pins these to its own pre-release, and they have final releases since 2026-11-25. The
+# CI's uv (before 0.12) then takes that pre-release only for a requirement named on its command line, so
+# a command that installs aelix without them finds no solution (Issue #219, scheduled run 46346832829).
+AELIX_PARTS = ("aelix-agent-core", "aelix-ai", "aelix-coding-agent")
+USER_GUIDE = (PACK / "docs" / "USER-GUIDE.md").read_text(encoding="utf-8")
+
+
+def test_every_aelix_command_names_the_packages_aelix_pins():
+    sources = {"ci.yml": workflow_commands(), "CONTRIBUTING.md": commands(GUIDE),
+               "README.md": commands(READMES[0]), "README.ko.md": commands(READMES[1]),
+               "docs/USER-GUIDE.md": commands(USER_GUIDE)}
+    for source, lines in sources.items():
+        installs = [line for line in lines if re.search(r"(?<![\w-])aelix==", line)]
+        assert installs, source
+        for line in installs:
+            version = re.search(r"(?<![\w-])aelix==([^\s`]+)", line).group(1)
+            missing = [part for part in AELIX_PARTS if f"--with {part}=={version}" not in line]
+            assert not missing, (source, missing, line)
 
 
 def test_every_module_that_needs_aelix_runs_in_the_aelix_legs():
