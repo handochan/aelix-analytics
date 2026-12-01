@@ -52,6 +52,10 @@ POSIX = os.name != "nt"
 FLOOR, CURRENT = "3.11", "3.12"
 AELIX_VERSION = "0.1.1"
 AELIX = f"aelix=={AELIX_VERSION}"
+# README's and the user guide's lines: aelix's interactive screen is its [tui] extra (prompt-toolkit, rich),
+# which a bare aelix leaves out (#221; aelix 0.1.0b2's was an extra as well).
+AELIX_TUI = f"aelix[tui]=={AELIX_VERSION}"
+TUI_PROBE = "from aelix_coding_agent.modes import run_tui; import prompt_toolkit, rich"
 ANALYSIS = ("duckdb", "polars", "pyarrow", "numpy", "pandas", "matplotlib", "plotly", "pygments",
             "markdown_it")
 E2E = os.environ.get("AELIX_ANALYTICS_TEST_INSTALL") == "1"
@@ -840,10 +844,11 @@ def test_the_readme_s_uv_tool_install_routes(dist, tmp_path):
     work.mkdir()
     ok([analytics, "init", "proj", "--title", "도구 설치본"], cwd=work, env=env)
     assert "도구 설치본" in ok([analytics, "status"], cwd=work / "proj", env=env).stdout
-    ok([UV, "tool", "install", "--python", CURRENT, AELIX, "--with", dist["wheel"]], cwd=tmp_path,
+    ok([UV, "tool", "install", "--python", CURRENT, AELIX_TUI, "--with", dist["wheel"]], cwd=tmp_path,
        env=env)
     aelix = shutil.which("aelix", path=tools["UV_TOOL_BIN_DIR"])
     assert aelix is not None, sorted(os.listdir(tools["UV_TOOL_BIN_DIR"]))
+    ok([tool_python(tools, "aelix"), "-c", TUI_PROBE], cwd=work, env=env)  # its interactive screen
     verify = run([aelix, "extension", "verify", "aelix-analytics"], cwd=work,
                  env={**aelix_env(tmp_path), **tools})
     assert verify.returncode == 0, verify.stdout + verify.stderr
@@ -1104,7 +1109,7 @@ def test_aelix_takes_the_extension_and_its_command_from_an_index(dist, previous,
     cwd.mkdir()
     with package_index(tmp_path / "index", previous) as index:
         indexed = {**env, "UV_INDEX": index.url}
-        ok([UV, "tool", "install", "--python", CURRENT, AELIX, "--with", "aelix-analytics",
+        ok([UV, "tool", "install", "--python", CURRENT, AELIX_TUI, "--with", "aelix-analytics",
             "--with-executables-from", "aelix-analytics"], cwd=tmp_path, env=indexed)
         aelix = tool_bin(tools, "aelix")
         verify = ok([aelix, "extension", "verify", "aelix-analytics"], cwd=cwd, env=env).stdout
@@ -1135,7 +1140,7 @@ def test_a_newer_wheel_file_replaces_the_earlier_one(dist, previous, tmp_path):
     """README: to change wheels, run the same `uv tool install` line with the new file. Over the
     earlier kit's wheel, nothing of the earlier one is left, alone or beside aelix."""
     env, tools = tool_env(tmp_path)
-    for name, line in (("aelix-analytics", []), ("aelix", [AELIX, "--with"])):
+    for name, line in (("aelix-analytics", []), ("aelix", [AELIX_TUI, "--with"])):
         for wheel in (previous, dist["wheel"]):
             ok([UV, "tool", "install", "--python", CURRENT, *line, wheel], cwd=tmp_path, env=env)
         site = purelib(tool_python(tools, name), env)

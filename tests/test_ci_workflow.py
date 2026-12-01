@@ -120,7 +120,9 @@ USER_GUIDE = (PACK / "docs" / "USER-GUIDE.md").read_text(encoding="utf-8")
 # so a command that installs aelix 0.1.0b2 without them finds no solution (Issue #219).
 AELIX_PARTS = ("aelix-agent-core", "aelix-ai", "aelix-coding-agent")
 # uv's options that take a value as the next word (`--opt value`; `--opt=value` is one word).
-VALUED = {"--with", "--with-executables-from", "--python", "--with-requirements"}
+VALUED = {"--with", "--with-executables-from", "--with-requirements", "--with-editable", "--python", "-p",
+          "--from", "--index", "--default-index", "--index-url", "--extra-index-url", "--python-platform", "-w"}
+REQUIREMENT = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[([A-Za-z0-9_,-]+)\])?(?:==(\S+))?")
 
 
 def inline_commands(markdown: str) -> list[str]:
@@ -128,24 +130,52 @@ def inline_commands(markdown: str) -> list[str]:
     return re.findall(r"`(uv [^`]+)`", markdown)
 
 
-def aelix_requirements(command: str) -> tuple[str, set[str]] | None:
-    """The aelix version a uv command installs and the requirements it names after it: from the word
-    `aelix==…` (or `--with=aelix==…`) up to the first word that is not an option (the program `uv run`
-    starts, or the end), each `--with`'s value. None for a command that installs no aelix."""
+def uv_requirements(command: str) -> list[tuple[str, frozenset, str | None]]:
+    """The requirements a uv command installs, read as uv reads it, each (name, extras, `==` version or
+    None): `uv tool install`'s package and its `--with`s, `uv run`'s `--with`s up to the program it
+    starts, `uv pip install`'s packages. Any other command (`uv tool upgrade aelix`) installs none."""
     words = shlex.split(command)
-    start = next((n for n, word in enumerate(words) if re.fullmatch(r"(--with=)?aelix==\S+", word)), None)
-    if start is None:
-        return None
-    version, named, n = words[start].split("aelix==", 1)[1], set(), start + 1
-    while n < len(words) and words[n].startswith("-"):
-        option, _, value = words[n].partition("=")
-        if not value and option in VALUED:
-            n += 1
-            value = words[n] if n < len(words) else ""
-        if option == "--with":
-            named.add(value)
+    if words[1:3] in (["tool", "install"], ["pip", "install"]):
+        n, packages = 3, (1 if words[2:3] == ["install"] and words[1] == "tool" else len(words))
+    elif words[1:2] == ["run"]:
+        n, packages = 2, 0
+    else:
+        return []
+    if words[:1] != ["uv"]:
+        return []
+    found = []
+    while n < len(words):
+        option, equals, value = words[n].partition("=")
+        if words[n].startswith("-"):
+            if not equals and option in VALUED:
+                n += 1
+                value = words[n] if n < len(words) else ""
+            if option == "--with":
+                found.append(value)
+        elif packages:
+            found.append(words[n])
+            packages -= 1
+        else:
+            break  # uv run's program: what follows is its own
         n += 1
-    return version, named
+    out = []
+    for word in found:
+        match = REQUIREMENT.fullmatch(word)
+        if match:
+            out.append((match.group(1).lower(), frozenset(filter(None, (match.group(2) or "").split(","))),
+                        match.group(3)))
+    return out
+
+
+def aelix_requirements(command: str) -> tuple[str | None, frozenset, dict] | None:
+    """The aelix a uv command installs — its version (None when not pinned) and extras — and the other
+    requirements it names, {name: version}. None for a command that installs no aelix."""
+    requirements = uv_requirements(command)
+    aelix = [(extras, version) for name, extras, version in requirements if name == "aelix"]
+    if not aelix:
+        return None
+    [(extras, version)] = aelix
+    return version, extras, {name: v for name, _, v in requirements if name != "aelix"}
 
 
 def tool(name: str):
@@ -158,17 +188,33 @@ def tool(name: str):
 
 def test_every_aelix_command_installs_the_ci_s_aelix():
     """Each CI step, and each ```sh line and inline `uv …` of the guide, the READMEs and the user
-    guide, that installs aelix installs the one version the CI's legs run: the supported host
-    (Issue #221). docs/SUPPORT.md is left out: its rows quote the commands of past evidence."""
+    guide, that installs aelix installs the one version the CI's legs run, the supported host (Issue
+    #221), with no package of aelix's family at another version beside it. A person's line in the
+    READMEs and the user guide installs aelix's [tui] extra, its interactive screen. docs/SUPPORT.md is
+    left out: its rows quote the commands of past evidence."""
     [pin] = set(re.findall(r"aelix==([^\s`]+)", RUN))
-    sources = {"ci.yml": workflow_commands()}
+    sources = {"ci.yml": workflow_commands(),
+               "tests/test_packaging.py": [shlex.join(["uv", "tool", "install", packaging_aelix()])]}
     for name, text in (("CONTRIBUTING.md", GUIDE), ("README.md", READMES[0]), ("README.ko.md", READMES[1]),
                        ("docs/USER-GUIDE.md", USER_GUIDE)):
         sources[name] = commands(text) + inline_commands(text)
     for source, lines in sources.items():
-        versions = {line: found[0] for line in lines if (found := aelix_requirements(line))}
-        assert versions, source
-        assert set(versions.values()) == {pin}, (source, versions)
+        found = {line: requirements for line in lines if (requirements := aelix_requirements(line))}
+        assert found, source
+        for line, (version, extras, others) in found.items():
+            assert version == pin, (source, line)
+            other = {name: v for name, v in others.items() if name in AELIX_PARTS and v != pin}
+            assert not other, (source, other, line)
+            if source in ("README.md", "README.ko.md", "docs/USER-GUIDE.md") and line.startswith("uv tool install"):
+                assert "tui" in extras, (source, line)
+
+
+def packaging_aelix() -> str:
+    """tests/test_packaging.py's AELIX, the requirement its end-to-end installs (and SUPPORT's rows) use."""
+    tree = ast.parse((PACK / "tests" / "test_packaging.py").read_text(encoding="utf-8"))
+    values = {node.targets[0].id: node.value for node in tree.body
+              if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+    return f"aelix=={ast.literal_eval(values['AELIX_VERSION'])}"
 
 
 def test_the_model_harness_names_what_its_aelix_pins():
@@ -180,27 +226,35 @@ def test_the_model_harness_names_what_its_aelix_pins():
     lines = [shlex.join(model_eval.AELIX_COMMAND), shlex.join(model_eval.AELIX_PYTHON),
              shlex.join(["uv", "tool", "install", *human_e2e.WITH_AELIX])]
     for line in lines:
-        version, named = aelix_requirements(line)
+        version, _, others = aelix_requirements(line)
         assert version == model_eval.AELIX_VERSION, line
-        if re.search(r"[a-z]", version):  # a pre-release: 0.1.0b2, 1.0rc1
-            missing = {f"{part}=={version}" for part in AELIX_PARTS} - named
+        if re.search(r"\d(a|b|rc)\d", version):  # a pre-release (PEP 440): 0.1.0b2, 1.0rc1; not 0.1.1.post1
+            missing = {part for part in AELIX_PARTS if others.get(part) != version}
             assert not missing, (sorted(missing), line)
 
 
-def test_the_aelix_check_reads_versions_and_positions_exactly():
+def test_the_aelix_check_reads_commands_as_uv_does():
     pins = " ".join(f"--with {part}==0.1.0b2" for part in AELIX_PARTS)
-    want = {f"{part}==0.1.0b2" for part in AELIX_PARTS}
-    assert aelix_requirements(f"uv run --isolated --with aelix==0.1.0b2 {pins} python x.py") == ("0.1.0b2", want)
-    assert aelix_requirements(f"uv tool install --python 3.12 aelix==0.1.0b2 {pins} --with w.whl")[1] >= want
-    assert aelix_requirements("uv run --with=aelix==0.1.1 python") == ("0.1.1", set())
-    quoted = aelix_requirements("uv tool install aelix==0.1.0b2 --with 'aelix-ai==0.1.0b2' --with=b==1")
-    assert quoted == ("0.1.0b2", {"aelix-ai==0.1.0b2", "b==1"}), quoted
-    assert aelix_requirements("uv tool install --python 3.12 aelix-analytics") is None
-    assert aelix_requirements("uv run --with aelix-ai==0.1.1 python") is None
-    # A near version is another requirement; a --with after `uv run`'s program is the program's.
-    near = aelix_requirements("uv run --with aelix==0.1.0b2 --with aelix-ai==0.1.0b20 python")
-    assert near == ("0.1.0b2", {"aelix-ai==0.1.0b20"}), near
-    assert aelix_requirements("uv run --with aelix==0.1.0b2 python --with aelix-ai==0.1.0b2")[1] == set()
+    want = {part: "0.1.0b2" for part in AELIX_PARTS}
+    assert aelix_requirements(f"uv run --isolated --with aelix==0.1.0b2 {pins} python x.py") == (
+        "0.1.0b2", frozenset(), want)
+    # A family pin before aelix counts too; one after `uv run`'s program is the program's argument.
+    assert aelix_requirements(f"uv run {pins} --with aelix==0.1.0b2 aelix")[2] == want
+    assert aelix_requirements(f"uv run --with aelix==0.1.0b2 aelix {pins}")[2] == {}
+    assert aelix_requirements(f"uv tool install --python 3.12 aelix==0.1.0b2 {pins} --with w.whl")[2] == {
+        **want, "w.whl": None}
+    assert aelix_requirements("uv run --with=aelix==0.1.1 python") == ("0.1.1", frozenset(), {})
+    assert aelix_requirements('uv tool install --python 3.12 "aelix[tui]==0.1.1" --with aelix-analytics') == (
+        "0.1.1", frozenset({"tui"}), {"aelix-analytics": None})
+    # Unpinned, a family package at another version, a near version: each is seen as it is.
+    assert aelix_requirements("uv tool install --python 3.12 aelix --with aelix-analytics")[0] is None
+    assert aelix_requirements("uv tool install aelix==0.1.1 --with aelix-ai==0.1.0b2")[2] == {"aelix-ai": "0.1.0b2"}
+    assert aelix_requirements("uv run --with aelix==0.1.0b2 --with aelix-ai==0.1.0b20 python")[2] == {
+        "aelix-ai": "0.1.0b20"}
+    # Commands that install no aelix.
+    for line in ("uv tool install --python 3.12 aelix-analytics", "uv run --with aelix-ai==0.1.1 python",
+                 "uv tool upgrade aelix", "uv tool uninstall aelix", "uv run --with pytest aelix"):
+        assert aelix_requirements(line) is None, line
 
 
 def test_every_module_that_needs_aelix_runs_in_the_aelix_legs():

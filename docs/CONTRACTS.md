@@ -14,7 +14,7 @@ Aelix Analytics가 현재 **약속하는 것과 약속하지 않는 것**의 전
 | `on("before_agent_start")` | `BeforeAgentStartResult(system_prompt=기존 + 맥락 블록)` — 그 요청에만 적용, 누적되지 않음 |
 | `on("tool_execution_start" / "tool_execution_end")` | 모든 도구 호출을 `.analytics/telemetry.jsonl`에 기록(이 kit이 쓰는 프로젝트에서만, B "표식 판정과 쓰기". kit 0.8.0 전에는 `.lab/telemetry.jsonl`). bash 명령의 `summary`는 가린 뒤 자름(kit 0.32.1, C5·C22). `tool_execution_end`는 `tool_result`가 오지 않은 호출(다른 확장이 막음, 취소)에 `tool_call`이 남긴 관찰의 시작을 버림 |
 | `on("tool_call", error_mode="continue")` | 이 kit이 쓰는 활성 프로젝트에서 bash 호출마다(줄 전체가 kit 명령줄 하나인 것은 빼고) 관찰의 시작: journal의 끝, 명령이 가리킨 스크립트의 바이트, 프로젝트 파일의 상태를 2초 안에 별도 스레드에서 봄. 막지 않음(kit 0.32.1, #171, C22) |
-| `on("tool_result", error_mode="continue")` | bash 결과마다 관찰의 끝과 기록(3초 안, C22), 그리고 결과 끝의 글 블록 하나(`ToolResultPatch(content=원래 블록 + 글 블록 하나)`): kit을 거치지 않고 Python을 돌린 결과(C5의 `python_via_bash` 판정)에는 그 실행은 run으로 기록되지 않았고 분석 단계였으면 `analytics_run`(셸에서는 `analytics run scripts/x.py --title "…"`)으로 다시 실행하면 기록된다는 한 줄(한 세션의 첫 번은 길게, 그 뒤는 짧게)에 관찰된 활동의 id(`Observed as eN: …`)나 기록하지 못한 사유를 덧붙임. 그 밖의 명령에는 그 창에 바뀐 파일을 run이나 가져오기가 기록하지 않았을 때만 그 사실과 id(그 명령이 썼다고 말하지 않음). 그 세션의 변경 관찰을 끈 호출에는 그 사실을 한 번. 활성 프로젝트가 없거나 이 kit이 쓰지 않는 프로젝트에서는 아무것도 하지 않음. 막지 않고, 원래 블록·`is_error`·`details`는 그대로(kit 0.32.1, #170·#171) |
+| `on("tool_result", error_mode="continue")` | bash 결과마다 관찰의 끝과 기록(3초 안, C22), 그리고 결과 끝의 글 블록 하나(`ToolResultPatch(content=원래 블록 + 글 블록 하나)`): kit을 거치지 않고 Python을 돌린 결과(C5의 `python_via_bash` 판정)에는 그 실행은 run으로 기록되지 않았고 분석 단계였으면 `analytics_run`(셸에서는 `analytics run scripts/x.py --title "…"`)으로 다시 실행하면 기록된다는 한 줄(한 세션의 첫 번은 길게, 그 뒤는 짧게)에 관찰된 활동의 id(`Observed as eN: …`)나 기록하지 못한 사유를 덧붙임. aelix 0.1.1의 `bash`가 `run_in_background`로 시작만 한 Python에는 다시 실행하라는 말 없이, run이 기록되지 않을 것이고 그 뒤 바뀌는 파일을 kit이 보지 못한다는 한 줄(#221). 그 밖의 명령에는 그 창에 바뀐 파일을 run이나 가져오기가 기록하지 않았을 때만 그 사실과 id(그 명령이 썼다고 말하지 않음). 그 세션의 변경 관찰을 끈 호출에는 그 사실을 한 번. 활성 프로젝트가 없거나 이 kit이 쓰지 않는 프로젝트에서는 아무것도 하지 않음. 막지 않고, 원래 블록·`is_error`·`details`는 그대로(kit 0.32.1, #170·#171) |
 | `on("agent_end")` | 분리된 프로세스로 `render --if-changed` 시작(이 kit이 쓰는 프로젝트에서만) |
 | `on("user_bash")` | 사람의 `!`·`!!` 명령 가운데 aelix가 그 줄을 돌릴 셸로 읽어 줄 전체가 kit 명령 하나인 것(아래 "aelix 안의 작성 주체")에만 `UserBashResult(operations=…)`: aelix의 로컬 셸(`aelix_coding_agent.tools.bash.create_local_bash_operations`, 환경을 주지 않으면 `aelix_coding_agent.util.shell_env.get_shell_env`)에 그 명령의 환경에만 `AELIX_ANALYTICS_ACTOR=human`을 더한 것. 나머지 명령에는 결과를 돌려주지 않음(kit 0.8.0) |
 | aelix 프로세스의 `os.environ` | `setup()`이 `AELIX_ANALYTICS_ACTOR=agent`를 넣고(있던 값을 덮음) `AELIX_ANALYTICS_SESSION`을 지우며, `before_agent_start`가 그 세션의 파일 경로로 바꿈(없으면 지움)(kit 0.8.0). kit 0.32.1부터 `/analytics` 명령도 그 맥락의 세션으로 바꾸고, 세션이 쓰는 프로젝트를 작업 디렉터리가 스스로 찾지 못하면 `AELIX_ANALYTICS_PROJECT`(와 같은 값의 표시 `AELIX_ANALYTICS_PROJECT_FROM_AELIX`)로 넣음(아래 "aelix 안의 작성 주체", #162) |
@@ -1450,9 +1450,12 @@ operation `observe`로만 씁니다.
   명령이 이름을 든 바뀐 파일(명령 글이나 셸이 읽은 낱말에 그 이름이 있음: heredoc·리디렉션의 대상, 이스케이프한 이름, 스크립트)은 1 MiB 이하면
   그 바이트에 가림 규칙을 적용해, 걸리면 해시도 크기도 남기지 않습니다
   (`hash: withheld`, `reason: secret_like`). 창은 이 도구 호출이 도는 동안 바뀐 것이지 이 명령이 썼다는 뜻이 아닙니다.
-  aelix 0.1.0부터 켜져 있는 백그라운드 실행(`bash`의 `run_in_background`, `job`·`job_stop` 도구)으로 시작한 명령은 그 호출이 시작만 하고
-  돌아오므로, 그 명령이 나중에 바꾼 파일은 이 창 밖입니다(다른 bash 호출의 창에 보이거나 보이지 않음). `job` 도구는 관찰하지 않습니다.
-  코드에서 읽은 것이고 백그라운드 실행으로 시험하지 않았습니다([#221](https://github.com/handochan/aelix-analytics/issues/221)).
+  aelix 0.1.1은 백그라운드 실행(`bash`의 `run_in_background`, `job`·`job_stop` 도구)을 기본으로 켭니다(0.1.0은 확인하지 않음). 그렇게 시작한
+  호출은 명령을 시작만 하고 돌아옵니다. 그 호출도 위 조건대로 기록하지만(기록에 백그라운드라는 표시는 없음), 창은 시작하는 동안뿐이라
+  명령이 나중에 바꾼 파일은 창 밖입니다(다른 bash 호출의 창에 보이거나 보이지 않음). 모델에 가는 안내는 그 인자(`run_in_background`)를 보고
+  시작만 했다고 말합니다(#170의 다시 실행 권유 없음). `job` 도구는 관찰하지 않습니다. 끄려면 aelix 설정 `backgroundJobs.enabled: false`입니다.
+  안내는 그 인자를 준 hook 사건으로 시험했고, aelix의 실제 백그라운드 실행으로는 시험하지 않았습니다
+  ([#221](https://github.com/handochan/aelix-analytics/issues/221)).
 - **스크립트와 언급한 파일**: 최종 명령(다른 확장이 바꾼 뒤)의 단순 명령 낱말(C5의 읽기, 확신하지 못하는 줄은 공백으로 나눔)을 aelix 작업 디렉터리와
   그 앞의 글자 경로 `cd X`·`pushd X`·`Set-Location X`로 풉니다. 따라갈 수 없는 이동(변수·`cd -`) 뒤의 상대 이름은 `mentioned.unresolved`로만
   셉니다. 접미사 `.py`·`.sql`·`.r`·`.jl`·`.sh`·`.ipynb`인 이름은 `scripts`에 `{name, path, bytes, sha256, hash, captured, stable, copy, copy_reason,
@@ -2150,6 +2153,10 @@ kit 0.8.0([#13](https://github.com/handochan/aelix-analytics/issues/13)의 셋�
 ## G. 약속하지 않는 것
 
 - 격리·샌드박스·승인. `analytics_run` 스크립트는 사용자가 읽을 수 있는 모든 파일에 닿습니다(`analytics_query`만 `data/`로 묶여 있습니다).
+  도구 승인은 aelix의 것입니다: aelix 0.1.1은 자기가 만들지 않은 도구를 모두 변경하는 도구로 보아, 대화형 화면에서는 `yolo` 모드가 아니면 확장의
+  여섯 도구(읽기만 하는 `analytics_status`·`analytics_query`도)마다 실행 전에 묻고, `plan` 모드에서는 막고, 헤드리스 실행(`-p`, json,
+  rpc)에서는 묻지 않습니다(`builtin/permission.py`, `tools/provenance.py`. 확장이 스스로 읽기 전용이라 표시할 길은 없음). 코드에서
+  읽은 것이고 대화형 세션으로는 실행하지 않았습니다. 0.1.0b2는 확장 도구를 묻지 않았습니다.
 - 계보의 완전성. 입력 감지는 최선 노력입니다(pyarrow 직접 읽기처럼 훅이 없는 경로는 놓칩니다). 감지하지 못한 입력은 경고할 수도 없습니다.
   감지한 뒤 상한으로 생략한 경우는 다릅니다([#46](https://github.com/handochan/aelix-analytics/issues/46)): 실행 중 읽기 한 번의 glob·디렉터리는
   파일 후보 500개, 정적 스캔은 경로 글자 하나당 200개까지 해시하고 기록합니다. 정적 glob 결과·경로 글자는 정렬하고 디렉터리는 namespace walk의
@@ -2513,7 +2520,9 @@ kit 0.8.0([#13](https://github.com/handochan/aelix-analytics/issues/13)의 셋�
     aelix의 extensions 디렉터리에 symlink한 채 설치본을 더하면 두 사본이 모두 설정되어, 도구 호출마다 telemetry가 두 번
     기록되고 맥락 블록이 두 번 붙습니다. 설치본을 쓰면 symlink를 지웁니다([사용 안내](USER-GUIDE.md#설치본wheel으로-쓰기)).
   - aelix를 다시 설치하면 그 환경에 더한 이 wheel이 빠집니다: `uv tool install --force aelix`는 측정했고, 같은 명령을
-    `--with` 없이 실행하는 `install.sh`는 추론입니다. 다시 설치해야 합니다.
+    `--with` 없이 실행하는 `install.sh`는 추론입니다. 다시 설치해야 합니다. aelix 0.1.1은 `aelix extension install`로 설치한 확장을 기록해
+    다시 설치와 대화형 시작에서 되살린다고 적지만(release note, `aelix extension restore`) 실행하지 않았습니다. `--with`로 넣은 wheel은 그
+    기록을 거치지 않습니다(그 기록은 `aelix extension install`이 씀, 코드에서 읽음).
   - wheel을 zip import로 쓰는 설치는 지원하지 않습니다. `kit_dir()`이 거절합니다: zip 안의 kit도 자식에서 실행되지만
     `env.kit_sha256`에 빈 입력의 해시를 기록하고, aelix 프로세스는 `core`를 파일로 로드합니다. 실행 중인 run이
     import하는 kit을 그 자리에서 업그레이드하는 경우는 시험하지 않았습니다.

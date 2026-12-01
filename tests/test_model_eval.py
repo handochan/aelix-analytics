@@ -19,7 +19,7 @@ project file that links outside; what still works in the work root after aelix e
 line, working there, or started by aelix) is waited for, then stopped; no file of the repository holds a
 key or a credential shape.
 
-With uv and aelix 0.1.0b2 (resolved by uv, as the CI's aelix tests are): the dry run end to end — the
+With uv and the harness's aelix 0.1.0b2 (resolved by uv; the CI's aelix legs run the supported 0.1.1): the dry run end to end — the
 harness's scripted fake model, the real aelix process, this checkout's extension and kit in a work root
 outside the output, the event stream, the project's changes, the score — and no secret of the
 environment in anything it writes; a model configuration that names a key variable, with a script

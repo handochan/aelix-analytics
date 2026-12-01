@@ -30,7 +30,7 @@ kit은 이미 만든 프로젝트의 Pillow를 올리지 않습니다. 이전 ki
 PACK=/path/to/aelix-analytics                          # 이 저장소를 받은 위치
 cd $PACK && uv build                                   # dist/aelix_analytics-<버전>-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-<버전>-py3-none-any.whl        # 사람용 `analytics` (Windows: analytics.exe)
-uv tool install --python 3.12 aelix==0.1.1 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
 ```
 
 `<버전>`은 체크아웃의 `pyproject.toml`에 있는 버전입니다(README의 명령에는 이 버전의 파일 이름이 있습니다).
@@ -44,10 +44,11 @@ uv tool install --python 3.12 aelix==0.1.1 --with dist/aelix_analytics-<버전>-
 - aelix 환경에 설치하면 aelix가 entry point로 확장을 찾습니다. `aelix extension verify aelix-analytics`가 `BOUND`를
   보여 줍니다. `aelix extension install <wheel> --yes`로도 설치할 수 있고, `aelix extension remove aelix-analytics --yes`가
   지웁니다. 새 wheel로 바꿀 때도 새 파일을 `aelix extension install`로 설치하세요. aelix 0.1.1의 `aelix extension update`는
-  경로로 설치한 wheel을 새로 받지 않고, 마지막으로 설치한 경로의 wheel을 다시 설치합니다.
+  경로로 설치한 wheel을 새로 받지 않고, 마지막으로 설치한 경로의 wheel을 다시 설치합니다(설치된 것보다 오래된 wheel이면 거절).
 - aelix와 같은 환경에서 `analytics`도 쓰려면 위 aelix 줄에 `--with-executables-from aelix-analytics`를 더해 설치합니다. `analytics`를 따로 설치하면 kit이 두 벌이 되므로 둘을 함께 업그레이드하세요.
 - 설치본을 업그레이드한 뒤에는 aelix를 다시 시작하세요(`/reload`로는 새 코드가 로드되지 않습니다).
-- aelix를 다시 설치하면(`install.sh`, `uv tool install --force aelix`) 함께 넣은 이 wheel이 빠집니다. 다시 설치하세요.
+- aelix를 다시 설치하면(`install.sh`, 또는 `--with` 없이 `--force`로 다시 한 `uv tool install`) `--with`로 함께 넣은 이 wheel이 빠집니다. 다시 설치하세요.
+  aelix 0.1.1은 `aelix extension install`로 설치한 확장은 되살린다고 적지만(`aelix extension restore`), 이 저장소에서는 실행하지 않았습니다.
 - **체크아웃의 symlink와 함께 두지 마세요.** 아래 `~/.aelix/agent/extensions/aelix_analytics.py` symlink가 있으면 aelix는
   두 사본을 모두 로드합니다. 이 버전 이상의 두 사본은 먼저 로드된 하나만 설정되지만, 이전 버전의 체크아웃은 이를
   알지 못해 hook이 두 번 돕니다. 설치본으로 옮길 때 symlink를 지우세요.
@@ -58,9 +59,11 @@ PyPI의 배포본은 이름으로 설치합니다. 게시한 버전과 그 파�
 
 ```sh
 uv tool install --python 3.12 aelix-analytics                    # 사람용 `analytics`
-uv tool install --python 3.12 aelix==0.1.1 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
 ```
 
+- aelix의 대화형 화면은 aelix의 `[tui]` extra(prompt-toolkit·rich)에 있어 위 줄은 `aelix[tui]`를 설치합니다. aelix 0.1.0b2로 설치했으면
+  위 줄을 다시 실행해 0.1.1로 옮깁니다. `uv tool upgrade aelix`는 설치 때의 `==0.1.0b2`를 지킵니다.
 - 업그레이드: `uv tool upgrade aelix-analytics`, aelix와 함께 설치했으면 `uv tool upgrade aelix`(aelix 0.1.1은 그대로 두고
   aelix-analytics와, aelix가 범위로만 요구하는 의존성을 올립니다). aelix 안에서 `aelix extension install aelix-analytics --yes`로 설치했으면
   `aelix extension update aelix-analytics --yes`가 새 버전을 받습니다. 업그레이드한 뒤에는 aelix를 다시 시작하세요.
@@ -497,7 +500,9 @@ channel history의 해시로 대조합니다. 같은 폴더는 `--save-target NA
 
 ## 한계
 
-- **샌드박스·승인 없음.** 스크립트는 사용자 권한으로 돌고, aelix는 확장 도구 실행 전에 묻지 않습니다(헤드리스 모드도 자동 승인).
+- **샌드박스 없음.** 스크립트는 사용자 권한으로 돕니다. aelix 0.1.1은 대화형 화면에서 `yolo` 모드가 아니면 확장 도구 실행 전에 묻고
+  ("Yes, for this session"이면 그 도구는 다시 묻지 않음), `plan` 모드에서는 확장 도구를 막으며, 헤드리스 실행(`-p`, json, rpc)에서는
+  묻지 않습니다(aelix의 코드에서 읽음. 0.1.0b2는 확장 도구를 묻지 않고 실행했음).
 - **계보는 최선 노력.** 실행 중 계산된 경로를 C 확장이 직접 여는 경우, 훅이 없는 API(예: pyarrow 직접 읽기)는 놓칠 수 있습니다.
   run은 입력을 하나도 감지하지 못했을 때만 경고(`no input files were detected`)하므로, 훅 밖에서 읽는 입력은 경고와 관계없이
   `inputs`로 선언하세요. 행 단위 계보는 없습니다.

@@ -571,6 +571,32 @@ def test_python_outside_the_kit_is_told_it_was_not_recorded(lab, is_error):
         module.UNRECORDED_NOTICE)
 
 
+def test_python_started_in_the_background_is_not_asked_to_run_again(lab):
+    """aelix 0.1.1's bash takes run_in_background (#221): the call only starts the command and answers
+    with its job. The notice says no run will be recorded and the kit does not see what the command
+    changes from then on; it does not ask for the step to be run again while it may still be running,
+    and the observation is said to hold the start alone. A foreground call after it still gets the
+    full #170 line, the first in the session."""
+    from aelix_agent_core.harness.hooks import ToolCallHookEvent, ToolResultHookEvent
+    from aelix_ai.messages import TextContent
+
+    module, root = lab
+    module.STATE["session"] = "session-a"
+    args = {"command": "python scripts/a.py", "run_in_background": True}
+    ctx = SimpleNamespace(cwd=str(root))
+    assert asyncio.run(module.on_tool_call(ToolCallHookEvent(tool_call_id="g1", tool_name="bash", args=args),
+                                           ctx)) is None
+    started = ToolResultHookEvent(tool_call_id="g1", tool_name="bash", args=args, is_error=False,
+                                  content=[TextContent(text="Started background job j1.")], details=None)
+    text = tool_result(module, started, ctx).content[-1].text
+    [observed] = [row for row in journal_rows(root) if row["kind"] == "observed_activity"]
+    assert text == (module.BACKGROUND_NOTICE
+                    + f" Observed as {observed['id']}: the command and its scripts, as it was started.")
+    assert "again" not in text and "while it ran" not in text
+    assert tool_result(module, bash_result("python scripts/a.py"), None).content[-1].text.startswith(
+        module.UNRECORDED_NOTICE)
+
+
 @pytest.mark.parametrize("command", [
     "python scripts/a.py && analytics status",
     "python plot.py --title 'Revenue (analytics)'",

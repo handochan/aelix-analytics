@@ -27,8 +27,8 @@ A new session, another model or another person continues from there instead of s
 
 ![The provenance of a finding in the Workspace: the finding cites the run that computed it; that run read a table which another run derived from the imported data; each run's chart sits beside it, and a panel lists what was checked](docs/images/provenance-graph.png)
 
-> **Beta.** Not a sandbox: scripts run with your permissions, and in [aelix](https://github.com/handochan/aelix-ai)
-> the agent's `analytics_run` runs code without asking. Read [Limits](#limits) first.
+> **Beta.** Not a sandbox: scripts run with your permissions, and once [aelix](https://github.com/handochan/aelix-ai)
+> lets the agent's `analytics_run` through, it runs code without asking again. Read [Limits](#limits) first.
 
 ## Features
 
@@ -103,7 +103,7 @@ uv tool install --python 3.12 aelix-analytics     # the analytics command alone
 ```
 
 ```sh
-uv tool install --python 3.12 aelix==0.1.1 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
 ```
 
 Make the demo (synthetic sales data, three runs, notes and a rerun check; no model) and open it:
@@ -135,7 +135,7 @@ From a checkout:
 ```sh
 cd /path/to/aelix-analytics && uv build     # dist/aelix_analytics-0.32.1-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-0.32.1-py3-none-any.whl
-uv tool install --python 3.12 aelix==0.1.1 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with dist/aelix_analytics-0.32.1-py3-none-any.whl
 ```
 
 Without installing, `bin/analytics` (POSIX) is the same command, and
@@ -206,8 +206,9 @@ A document becomes a Report only when you save it: write it outside `workspace/`
 
 ## Limits
 
-- **No sandbox, no approval step.** Scripts run with your permissions; aelix does not ask before an
-  extension's tool runs, and headless mode approves everything.
+- **No sandbox.** Scripts run with your permissions. aelix 0.1.1 asks before an extension's tool runs in
+  its interactive screen unless in `yolo` mode ("Yes, for this session" stops asking for that tool), blocks
+  the extension's tools in `plan` mode, and does not ask in headless runs (`-p`, json, rpc).
 - **Lineage is best effort.** Reads that bypass the hooks (pyarrow directly, a C extension opening a
   computed path) can be missed. The `no input files were detected` warning appears only when a run detected
   none at all, so declare such inputs either way. There is no row-level lineage.
