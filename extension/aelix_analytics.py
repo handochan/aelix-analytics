@@ -15,7 +15,8 @@ the runtime root is the checkout's src/ (so symlink this file in a checkout rath
 Analysis code never runs in the aelix process: analytics_run, analytics_import, analytics_query and
 Workspace renders are `uv run --project <project> python -m aelix_analytics ...` subprocesses in the
 project's own environment.
-Neither side is a sandbox, and aelix does not ask for approval before extension tools run.
+Neither side is a sandbox. Approval is aelix's: 0.1.1 asks before an extension tool runs in its
+interactive screen unless in yolo mode, blocks it in plan mode, and does not ask in headless runs.
 The one thing it changes in the aelix process itself is the environment: AELIX_ANALYTICS_ACTOR=agent
 and the session, which the kit's command line run through aelix's shell records as its author, and a
 person's `!` line that is one kit command runs with `human` instead (design 4.2; see on_user_bash).
@@ -135,8 +136,8 @@ OLD_FLAG = "--lab-project"
 def _refuse_old_names(argv) -> None:
     """Stop the load, before anything is registered, when an old name of something this file read is
     given: an environment variable (core.RENAMED_ENV; AELIX_LAB_KIT only where this file read it, which
-    the installed module never did) or the old flag on aelix's command line. aelix 0.1.0b2 takes a flag
-    nobody registered without a word (cli/args.py), and get_flag answers None for it, so the old flag
+    the installed module never did) or the old flag on aelix's command line. aelix (0.1.0b2, 0.1.1) takes a
+    flag nobody registered without a word (cli/args.py), and get_flag answers None for it, so the old flag
     would be ignored and the project picked from the working directory instead: the record would land
     in another project. The command line is what aelix was started with; a host that embeds aelix
     without one has no flag to give either. Its tokens are read as they are, without aelix's parser,
@@ -1371,7 +1372,7 @@ TOOLS = [
 #
 # The kit's command line records AELIX_ANALYTICS_ACTOR as its author (declared), and `human`
 # (inferred) when it is not set. An aelix agent runs it through aelix's bash tool, whose child gets a
-# copy of the aelix process's environment on every call (aelix 0.1.0b2, the design's R9 probe), so
+# copy of the aelix process's environment on every call (aelix 0.1.0b2 in the design's R9 probe; 0.1.1), so
 # this extension puts the author there: `agent`, and this session. A person's `!`/`!!` command gets the
 # same environment, so for a line that is one kit command the user_bash handler hands aelix its own
 # local shell with AELIX_ANALYTICS_ACTOR=human for that command alone. A record of origin, not
@@ -1961,7 +1962,7 @@ async def on_before_agent_start(event, ctx):
     # The shells the agent's commands run in carry this session from here (design 4.2).
     put_the_session_in_the_environment(STATE["session"])
     # The first prompt of a session: a project found where aelix started (Issue #169). Here, not at
-    # session_start: aelix 0.1.0b2 starts a session before its TUI binds the UI, so a question
+    # session_start: aelix (0.1.0b2, 0.1.1) starts a session before its TUI binds the UI, so a question
     # asked then could not be shown.
     await activate_found_project(ctx)
     # The shells the agent's commands run in reach this session's project from here as well.
@@ -2234,6 +2235,13 @@ UNRECORDED_NOTICE = (
     "shell: `analytics run scripts/x.py --title \"…\"`) to record it.")
 UNRECORDED_NOTICE_AGAIN = ("aelix-analytics: this Python ran outside the kit and was not recorded; "
                            "run analysis steps with analytics_run.")
+# aelix 0.1.1's bash takes run_in_background: the call only starts the command and answers with its job,
+# so the notice neither says it ran nor asks for it to be run again while it may still be running (#221).
+BACKGROUND_NOTICE = (
+    "aelix-analytics: this Python was started in the background, outside the kit: no run will be "
+    "recorded for it (no code snapshot, inputs or charts), and the kit does not see the files it changes "
+    "from here on. Run analysis steps with analytics_run instead, which runs them in the foreground and "
+    "records them.")
 
 
 # --- the observation of a bash call (ADR-0015) ---
@@ -2460,10 +2468,13 @@ def _not_recorded(reason) -> str:
     return NOT_RECORDED.get(reason, NOT_RECORDED_OTHER)
 
 
-def _observation_sentence(outcome, note) -> str:
-    """What a notice says of the observation of its call, as one sentence (or nothing)."""
+def _observation_sentence(outcome, note, background: bool = False) -> str:
+    """What a notice says of the observation of its call, as one sentence (or nothing). For a call that
+    only started its command in the background, the window held its start alone."""
     if outcome is not None and outcome.event is not None:
         eid = outcome.event["id"]
+        if background:
+            return f" Observed as {eid}: the command and its scripts, as it was started."
         if outcome.observed:
             return (f" Observed as {eid}: the command, its scripts and the files changed while it ran (inputs and "
                     "environment were not captured).")
@@ -2477,14 +2488,17 @@ def _observation_sentence(outcome, note) -> str:
     return f" The observation was not recorded ({_not_recorded(reason)})."
 
 
-def _notice(python: bool, outcome, note, session) -> str | None:
+def _notice(python: bool, outcome, note, session, background: bool = False) -> str | None:
     """The text a bash result gets after it (#170, ADR-0015 decision 11): Python run outside the kit is
     told it was not recorded as a run, with what the observation recorded; any other command is told
     when files changed while it ran that no run or import recorded (or that the kit could not check) —
     never that the command wrote them; and the call whose observation recorded the session's change
-    observation turned off says so, once."""
+    observation turned off says so, once. Python started in the background (`background`) is told that
+    no run will be recorded for it, not asked to run it again (#221)."""
     lines = []
-    if python:
+    if python and background:
+        lines.append(BACKGROUND_NOTICE + _observation_sentence(outcome, note, background=True))
+    elif python:
         told = STATE["told_unrecorded"]
         lines.append((UNRECORDED_NOTICE_AGAIN if session in told else UNRECORDED_NOTICE)
                      + _observation_sentence(outcome, note))
@@ -2567,7 +2581,8 @@ async def on_tool_result(event, ctx):
         if skipped in SKIPPED or (prior is not None and prior.not_observed == "busy" and (
                 outcome is None or outcome.event is None)):
             STATE["skipped"][call_id] = skipped if skipped in SKIPPED else "busy"
-        text = _notice(python, outcome, note, session)
+        background = bool((event.args or {}).get("run_in_background"))  # aelix 0.1.1: started only
+        text = _notice(python, outcome, note, session, background)
         return None if text is None else ToolResultPatch(content=[*content, TextContent(text=text)])
     except asyncio.CancelledError:
         raise
@@ -2998,13 +3013,21 @@ def settings_text() -> str:
 
 
 def _discover_project_skill(directory):
+    from importlib import metadata
+
     from aelix_agent_core.harness.skills import load_skills
 
     loaded = load_skills([directory])
     expected = directory / "SKILL.md"
     found = [skill for skill in loaded.skills if Path(skill.file_path) == expected]
+    # The installed aelix-agent-core distribution's version, read when the loader ran: the label once
+    # named the host it was written against (aelix 0.1.0b2) whatever aelix loaded the extension (#221).
+    try:
+        loader = f"aelix-agent-core {metadata.version('aelix-agent-core')} load_skills"
+    except metadata.PackageNotFoundError:
+        loader = "aelix-agent-core (version not found) load_skills"
     return {"result": "pass" if found else "failed", "scope": "project",
-            "loader": "aelix 0.1.0b2 load_skills", "files": [str(expected)],
+            "loader": loader, "files": [str(expected)],
             "diagnostics": [str(value) for value in loaded.diagnostics]}
 
 
@@ -3020,7 +3043,7 @@ def _discover_project_skill(directory):
 # a publish, a project added to the trust list, the setting that uses unknown projects without
 # asking, an asset's registration.
 
-# A page fits aelix 0.1.0b2's dialog on a 24-row, 80-column terminal: the dialog takes at most the
+# A page fits aelix's dialog (0.1.0b2, 0.1.1) on a 24-row, 80-column terminal: the dialog takes at most the
 # terminal's rows less 5, and its frame, title, choices, counter and hint take about 8 of them.
 PANEL_WIDTH = 64  # cells of a line
 PANEL_LINES = 8  # lines of a page

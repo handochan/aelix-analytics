@@ -141,6 +141,17 @@ Aelix Analytics에서 사용자에게 보이는 변경을 적습니다. 형식�
   사람 명령, 작성 주체 규칙, 공유, 이전 kit에서 옮기기 등)는
   [사용 안내](https://github.com/handochan/aelix-analytics/blob/v0.32.1/docs/USER-GUIDE.md)(한국어)로 옮겼습니다. PyPI 페이지에서 그림은 그 버전
   tag의 파일을 엽니다. 설계 문서 가운데 이미 구현한 공유 build·폴더 게시·분석 자산·Report 저장을 구현 전으로 적던 상태 문구도 고쳤습니다.
+- #221(게시 뒤): 지원하는 aelix를 0.1.1로 옮겼습니다(전에는 0.1.0b2).
+  - README·사용 안내의 aelix 줄은 `"aelix[tui]==0.1.1"`입니다. aelix의 대화형 화면은 `[tui]` extra에 있어, 전의 줄(`aelix==0.1.0b2`)로는
+    `aelix`를 대화형으로 열 수 없었습니다. #219에서 더한 계열 세 패키지 고정은 정식판에는 필요 없어 뺐습니다. 0.1.0b2로 설치했으면 새 줄을
+    다시 실행합니다(`uv tool upgrade aelix`는 0.1.0b2를 지킴).
+  - aelix 0.1.1은 대화형 화면에서 `yolo`가 아니면 확장 도구를 실행하기 전에 묻고 `plan` 모드에서는 막습니다(0.1.0b2는 묻지 않았음).
+    `aelix extension update`는 경로로 설치한 wheel을 마지막으로 설치한 것으로 다시 설치합니다(0.1.0b2는 처음 것으로 되돌렸음).
+  - `bash`의 `run_in_background`로 시작만 한 Python에는 다시 실행하라는 말 없이, run이 기록되지 않을 것이라는 한 줄이 붙습니다.
+  - skill 자산 등록 기록의 loader 이름(`registration.loader_discovery.loader`)은 설치된 `aelix-agent-core` 배포판의 버전을 적습니다
+    (전에는 늘 `aelix 0.1.0b2 load_skills`).
+  - 저장소 CI·release의 uv는 0.13.10입니다. 실제 모델 평가 하네스는 기록된 측정의 조건인 aelix 0.1.0b2에 둡니다. 0.32.1의 PyPI 페이지
+    (그 버전의 README)에는 `aelix==0.1.0b2` 줄이 남아 있습니다.
 
 ### Fixed
 

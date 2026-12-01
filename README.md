@@ -27,8 +27,8 @@ A new session, another model or another person continues from there instead of s
 
 ![The provenance of a finding in the Workspace: the finding cites the run that computed it; that run read a table which another run derived from the imported data; each run's chart sits beside it, and a panel lists what was checked](docs/images/provenance-graph.png)
 
-> **Beta.** Not a sandbox: scripts run with your permissions, and in [aelix](https://github.com/handochan/aelix-ai)
-> the agent's `analytics_run` runs code without asking. Read [Limits](#limits) first.
+> **Beta.** Not a sandbox: scripts run with your permissions, and once [aelix](https://github.com/handochan/aelix-ai)
+> lets the agent's `analytics_run` through, it runs code without asking again. Read [Limits](#limits) first.
 
 ## Features
 
@@ -103,7 +103,7 @@ uv tool install --python 3.12 aelix-analytics     # the analytics command alone
 ```
 
 ```sh
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with aelix-analytics --with-executables-from aelix-analytics   # aelix, the extension and analytics
 ```
 
 Make the demo (synthetic sales data, three runs, notes and a rerun check; no model) and open it:
@@ -130,15 +130,12 @@ environment (Python 3.12 or newer), never in aelix's. The targets are Linux, mac
 | To upgrade | `uv tool upgrade aelix-analytics` or `uv tool upgrade aelix`, then restart aelix |
 | To uninstall | `uv tool uninstall aelix-analytics` or `uv tool uninstall aelix` |
 
-aelix 0.1.0b2 pins `aelix-agent-core`, `aelix-ai` and `aelix-coding-agent` to the same beta. Those packages now have
-final releases, so the aelix lines name all four; uv before 0.12 would not install the beta otherwise.
-
 From a checkout:
 
 ```sh
 cd /path/to/aelix-analytics && uv build     # dist/aelix_analytics-0.32.1-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-0.32.1-py3-none-any.whl
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with dist/aelix_analytics-0.32.1-py3-none-any.whl
 ```
 
 Without installing, `bin/analytics` (POSIX) is the same command, and
@@ -209,8 +206,9 @@ A document becomes a Report only when you save it: write it outside `workspace/`
 
 ## Limits
 
-- **No sandbox, no approval step.** Scripts run with your permissions; aelix does not ask before an
-  extension's tool runs, and headless mode approves everything.
+- **No sandbox.** Scripts run with your permissions. aelix 0.1.1 asks before an extension's tool runs in
+  its interactive screen unless in `yolo` mode ("Yes, for this session" stops asking for that tool), blocks
+  the extension's tools in `plan` mode, and does not ask in headless runs (`-p`, json, rpc).
 - **Lineage is best effort.** Reads that bypass the hooks (pyarrow directly, a C extension opening a
   computed path) can be missed. The `no input files were detected` warning appears only when a run detected
   none at all, so declare such inputs either way. There is no row-level lineage.
@@ -251,9 +249,8 @@ exists.
 cd /path/to/aelix-analytics
 uv sync --locked
 uv run --locked pytest -q --timeout 600 --timeout-method=thread   # the kit, the launcher, and the wheel installed in a fresh environment
-AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest -q --timeout 600 --timeout-method=thread tests/test_packaging.py   # end to end with aelix 0.1.0b2 and real uv (network)
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
-  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
+AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest -q --timeout 600 --timeout-method=thread tests/test_packaging.py   # end to end with aelix 0.1.1 and real uv (network)
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.1 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
   python -m pytest -q -p no:cacheprovider --timeout 300 --timeout-method=thread tests/test_extension.py tests/test_asset_extension.py \
   tests/test_checkpoint_extension.py tests/test_usage_report.py tests/test_agent_cli.py \
   tests/test_panel_extension.py   # the aelix integration, as in CI

@@ -3,10 +3,9 @@
     python tools/usage_report.py --output DIR [--tokenizer ID=PATH] [--keep-fixtures]
                                  [--only NAME,...]
 
-Run it where aelix 0.1.0b2 is installed and nothing else, as CONTRIBUTING.md and the CI do:
+Run it where aelix 0.1.1 is installed and nothing else, as CONTRIBUTING.md and the CI do:
 
-    uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 \
-      --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 \
+    uv run --isolated --no-project --python 3.12 --with aelix==0.1.1 \
       python tools/usage_report.py --output DIR
 
 Fixtures are deterministic synthetic projects, written with the kit's own functions under a fixed
@@ -149,8 +148,8 @@ NOT_RUN = [
     {"what": "the host's own system prompt beyond build_system_prompt, the conversation and its "
              "compaction", "reason": "the host's, not the extension's (its base prompt is "
                                      "recorded as the host share)", "where": "-"},
-    {"what": "ToolResult.details", "reason": "never sent to the model (aelix 0.1.0b2 "
-                                             "aelix_agent_core/loop.py)", "where": "-"},
+    {"what": "ToolResult.details", "reason": "never sent to the model (aelix 0.1.1 "
+                                             "aelix_agent_core/loop.py, _to_tool_result_message)", "where": "-"},
 ]
 
 F3_CAVEAT = ("F3's run.json is synthetic: the harness writes all 503 inputs into the record. "
@@ -400,7 +399,7 @@ def fixed_clock(*modules):
             module.now = now
 
 
-# --- the host: aelix 0.1.0b2 as the extension meets it ------------------------------------------
+# --- the host: aelix 0.1.1 as the extension meets it --------------------------------------------
 
 def load_extension():
     """This checkout's extension/aelix_analytics.py, loaded as a file the way `aelix -e` loads it."""
@@ -455,7 +454,7 @@ async def _drain(tasks) -> None:
 
 
 class Host:
-    """The extension in aelix 0.1.0b2: its hook, tools and /analytics command, aelix's own read tool for
+    """The extension in aelix 0.1.1: its hook, tools and /analytics command, aelix's own read tool for
     following pointers, and aelix's prompt and tool conversion for S2 and S3.
 
     Every call runs on one event loop, as aelix runs a session on one, from `Host()` to `close()` (or

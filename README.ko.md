@@ -26,8 +26,8 @@
 
 ![Workspace에서 본 한 발견의 출처: 발견은 그것을 계산한 실행을 인용하고, 그 실행은 다른 실행이 가져온 데이터에서 만든 표를 읽었습니다. 실행마다 만든 차트가 옆에 있고, 패널이 확인한 것을 보입니다](docs/images/provenance-graph-ko.png)
 
-> **베타입니다.** 샌드박스가 아닙니다. 스크립트는 사용자의 권한으로 돌고, [aelix](https://github.com/handochan/aelix-ai)에서
-> 에이전트의 `analytics_run`은 묻지 않고 코드를 실행합니다. 먼저 [한계](#한계)를 읽으세요.
+> **베타입니다.** 샌드박스가 아닙니다. 스크립트는 사용자의 권한으로 돌고, [aelix](https://github.com/handochan/aelix-ai)가
+> 에이전트의 `analytics_run`을 통과시키면 그 뒤로는 묻지 않고 코드를 실행합니다. 먼저 [한계](#한계)를 읽으세요.
 
 ## 기능
 
@@ -92,7 +92,7 @@ uv tool install --python 3.12 aelix-analytics     # analytics 명령만
 ```
 
 ```sh
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix, 확장, analytics
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with aelix-analytics --with-executables-from aelix-analytics   # aelix, 확장, analytics
 ```
 
 데모(합성 매출 데이터, 실행 세 개, 메모, 재실행 검증. 모델 없음)를 만들고 엽니다.
@@ -118,15 +118,12 @@ aelix를 설치했다면 `cd ~/analyses/demo && aelix`로 켭니다. `/analytics
 | 업그레이드 | `uv tool upgrade aelix-analytics` 또는 `uv tool upgrade aelix`. 그 뒤 aelix를 다시 시작 |
 | 제거 | `uv tool uninstall aelix-analytics` 또는 `uv tool uninstall aelix` |
 
-aelix 0.1.0b2는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`를 같은 베타로 고정합니다. 이 패키지들에 정식판이 나왔으므로
-aelix 설치 줄은 네 패키지를 모두 적습니다. 적지 않으면 uv 0.12 미만은 그 베타를 설치하지 않습니다.
-
 체크아웃에서 만들 때:
 
 ```sh
 cd /path/to/aelix-analytics && uv build     # dist/aelix_analytics-0.32.1-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-0.32.1-py3-none-any.whl
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-0.32.1-py3-none-any.whl
+uv tool install --python 3.12 "aelix[tui]==0.1.1" --with dist/aelix_analytics-0.32.1-py3-none-any.whl
 ```
 
 설치하지 않고 쓸 때는 `bin/analytics`(POSIX)가 같은 명령이고, `aelix -e /path/to/aelix-analytics/extension/aelix_analytics.py`가 한
@@ -193,8 +190,9 @@ analytics.save_report("q3-review", files="reports_out/q3", entry="index.html",
 
 ## 한계
 
-- **샌드박스도 승인 단계도 없습니다.** 스크립트는 사용자의 권한으로 돌고, aelix는 확장 도구를 실행하기 전에 묻지 않으며, 헤드리스
-  모드는 모두 승인합니다.
+- **샌드박스가 아닙니다.** 스크립트는 사용자의 권한으로 돕니다. aelix 0.1.1은 대화형 화면에서 `yolo` 모드가 아니면 확장 도구를 실행하기
+  전에 묻고("Yes, for this session"이면 그 도구는 다시 묻지 않음), `plan` 모드에서는 확장 도구를 막으며, 헤드리스 실행(`-p`, json,
+  rpc)에서는 묻지 않습니다.
 - **계보는 최선 노력입니다.** 훅을 거치지 않는 읽기(pyarrow로 직접 읽기, C 확장이 계산된 경로를 여는 것)는 놓칠 수 있습니다.
   `no input files were detected` 경고는 입력을 하나도 감지하지 못했을 때만 나오므로, 그런 입력은 경고와 관계없이 선언하세요.
   행 단위 계보는 없습니다.
@@ -231,9 +229,8 @@ analytics.save_report("q3-review", files="reports_out/q3", entry="index.html",
 cd /path/to/aelix-analytics
 uv sync --locked
 uv run --locked pytest -q --timeout 600 --timeout-method=thread   # kit, 런처, 배포본(wheel을 빌드해 새 환경에 설치)
-AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest -q --timeout 600 --timeout-method=thread tests/test_packaging.py   # aelix 0.1.0b2와 실제 uv로 끝까지 (네트워크)
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
-  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
+AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest -q --timeout 600 --timeout-method=thread tests/test_packaging.py   # aelix 0.1.1과 실제 uv로 끝까지 (네트워크)
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.1 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
   python -m pytest -q -p no:cacheprovider --timeout 300 --timeout-method=thread tests/test_extension.py tests/test_asset_extension.py \
   tests/test_checkpoint_extension.py tests/test_usage_report.py tests/test_agent_cli.py \
   tests/test_panel_extension.py   # aelix 통합 (CI와 같은 환경)

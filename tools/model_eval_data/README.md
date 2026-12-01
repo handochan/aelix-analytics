@@ -59,7 +59,8 @@
 
 개발 환경에서 실행한다(fixture를 만들려면 분석 라이브러리가 필요하다). aelix는 하네스가 `uv run --isolated --no-project --python 3.12
 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 aelix`로
-띄운다(`--aelix-command`로 바꿈). aelix가 같은 베타로 고정하는 세 패키지도 적는다(#219). aelix 로그인을 쓰는 모델(프론티어)은 같은 환경의 Python으로
+띄운다(`--aelix-command`로 바꿈). aelix가 같은 베타로 고정하는 세 패키지도 적는다(#219). 저장소의 지원 호스트는 aelix 0.1.1이지만(#221)
+하네스는 기록된 측정의 조건인 0.1.0b2에 둔다: 0.1.1은 기본 도구에 `job`·`job_stop`(백그라운드 작업)을 더해 A·V 조건의 도구 목록이 바뀐다. aelix 로그인을 쓰는 모델(프론티어)은 같은 환경의 Python으로
 [`tools/model_eval_aelix.py`](../model_eval_aelix.py)를 거쳐 띄운다(아래 [프론티어 모델](#프론티어-모델)).
 
 ```sh

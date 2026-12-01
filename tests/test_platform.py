@@ -3179,7 +3179,7 @@ def test_the_installed_module_does_not_look_at_the_old_kit_variable(monkeypatch)
 @pytest.mark.parametrize("argv", [["--lab-project", "/a/project"], ["--lab-project=/a/project"],
                                   ["-p", "hi", "--lab-project", "/a"]])
 def test_the_old_flag_stops_the_extension_before_it_registers(monkeypatch, tmp_path, argv):
-    """aelix 0.1.0b2 takes a flag nobody registered without a word and get_flag answers None for it:
+    """aelix (0.1.0b2, 0.1.1) takes a flag nobody registered without a word and get_flag answers None for it:
     the old --lab-project would be ignored and the project taken from the working directory. So it
     is a load error that names --analytics-project (owner's decision, 2026-10-05/06), not an alias."""
     monkeypatch.setattr(sys, "argv", ["aelix", *argv])
@@ -3204,7 +3204,7 @@ def test_only_the_old_flag_itself_stops_the_extension(monkeypatch, argv):
 def test_another_option_s_value_spelled_as_the_old_flag_stops_the_extension_too(monkeypatch, argv):
     """A known limit (review of 483ef9d, CONTRACTS A): the check reads the command line's tokens as
     they are, without aelix's parser, so another option's value equal to --lab-project or
-    --lab-project=… stops the load too, though aelix 0.1.0b2 takes it as that option's value."""
+    --lab-project=… stops the load too, though aelix (0.1.0b2, 0.1.1) takes it as that option's value."""
     monkeypatch.setattr(sys, "argv", ["aelix", *argv])
     with pytest.raises(RuntimeError, match="--lab-project was renamed --analytics-project in kit 0.3.0"):
         load_extension(monkeypatch, "ext_old_flag_as_a_value")
