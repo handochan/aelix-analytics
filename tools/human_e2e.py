@@ -98,6 +98,10 @@ DATA = Path(__file__).resolve().parent / "human_e2e_data"
 MODELS = Path(__file__).resolve().parent / "model_eval_data" / "models"
 LAUNCHER = Path(__file__).resolve().parent / "model_eval_aelix.py"
 AELIX = "aelix==0.1.0b2"
+# aelix 0.1.0b2 pins these three to its own pre-release; uv before 0.12 takes it only for a requirement
+# named on its command line now that they have final releases, so the install names all four (#219).
+WITH_AELIX = (AELIX, *(arg for part in ("aelix-agent-core", "aelix-ai", "aelix-coding-agent")
+                       for arg in ("--with", f"{part}==0.1.0b2")))
 PYTHON = "3.12"
 SNAPSHOT_SCHEMA = "aelix-analytics.q17-snapshot/1"
 # Programs that call a model, looked for on the caller's PATH, and the directories of their settings
@@ -930,7 +934,7 @@ def agent_env(out: Path, model_id: str, project: Path) -> dict:
            "AELIX_CODING_AGENT_DIR": str(dirs["agent"]),
            "AELIX_CODING_AGENT_SESSION_DIR": str(dirs["agent"] / "sessions")}
     run([uv, "python", "install", PYTHON], env=env)
-    run([uv, "tool", "install", "--python", PYTHON, AELIX, "--with", wheel,
+    run([uv, "tool", "install", "--python", PYTHON, *WITH_AELIX, "--with", wheel,
          "--with-executables-from", "aelix-analytics"], env=env)
     load_model_eval().write_models_json(model, dirs["agent"], None)
     copy = base / "project"

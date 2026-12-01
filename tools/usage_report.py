@@ -6,6 +6,7 @@
 Run it where aelix 0.1.0b2 is installed and nothing else, as CONTRIBUTING.md and the CI do:
 
     uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 \
+      --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 \
       python tools/usage_report.py --output DIR
 
 Fixtures are deterministic synthetic projects, written with the kit's own functions under a fixed

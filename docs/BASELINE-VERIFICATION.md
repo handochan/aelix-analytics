@@ -93,8 +93,8 @@ it is the record of a run already made and stays as it is (Issue #22).
 
 The extension test modules skip when Aelix is absent. A green kit run therefore does not
 establish host integration. Run them in the isolated environment [CONTRIBUTING.md](../CONTRIBUTING.md#현재-개발-검증)
-gives (`uv run --isolated --no-project … --with aelix==… --with pytest==… --with pytest-timeout==…`, the five
-modules, `--timeout-method=thread`), which is the one the CI runs, and record the resolved package versions.
+gives (`uv run --isolated --no-project …` with aelix and the three packages it pins, pytest and pytest-timeout, the
+modules that command lists, `--timeout-method=thread`), which is the one the CI runs, and record the resolved package versions.
 The 2026-09-19 baseline ran `tests/test_extension.py` alone with another interpreter
 (`"$AELIX_TEST_PYTHON" -m pytest -q -p no:cacheprovider tests/test_extension.py -o addopts=""`); an editable
 Aelix install also needs its actual source revision recorded.

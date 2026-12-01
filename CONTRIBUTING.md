@@ -143,10 +143,13 @@ kit 0.3.0부터 옛 이름의 환경 변수(`LAB_*`·`AELIX_LAB_*`)는 그것을
 거치는 시험과 측정이 그 오류로 멈추므로 `AELIX_ANALYTICS_*`로 바꾸세요(시험 helper와 `tools/usage_report.py`는 상속한 옛 이름을 지웁니다).
 
 Aelix 통합 시험은 aelix 0.1.0b2(와 그 의존성), pytest, pytest-timeout만 있는 새 환경에서 실행합니다. CI와 같은 격리 환경, 시험
-파일, 제한 시간입니다(CI는 보고용으로 `-ra`와 `--junitxml`을 더합니다). pytest·pytest-timeout의 번호는 `uv.lock`의 것과 같습니다:
+파일, 제한 시간입니다(CI는 보고용으로 `-ra`와 `--junitxml`을 더합니다). pytest·pytest-timeout의 번호는 `uv.lock`의 것과 같습니다.
+aelix 0.1.0b2가 같은 베타로 고정하는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`도 적습니다. 이 셋에 정식판(0.1.0, 2026-11-25)이
+나온 뒤로 CI의 uv(0.12 미만)는 명령에 직접 적은 요구에만 그 베타를 받기 때문입니다(#219). aelix 환경을 만드는 아래 명령은 모두 같습니다:
 
 ```sh
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
+  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with pytest==9.1.1 --with pytest-timeout==2.4.0 \
   python -m pytest -q -p no:cacheprovider --timeout 300 --timeout-method=thread tests/test_extension.py tests/test_asset_extension.py \
   tests/test_checkpoint_extension.py tests/test_usage_report.py tests/test_agent_cli.py tests/test_panel_extension.py
 ```
@@ -170,7 +173,8 @@ aelix 프로세스가 분석 라이브러리를 import할 수 있게 되고, 이
 CI가 push마다 새로 만듭니다(아래 표):
 
 ```sh
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 \
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
+  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 \
   python tools/usage_report.py --output .devstate/runs/<run-id>/evidence/usage
 ```
 
@@ -179,7 +183,8 @@ sha256이 다르면 모든 토큰 값이 `not_measured`와 그 이유이고, byt
 revision의 `tokenizer.json`을 받아 둔 뒤 다음처럼 셉니다:
 
 ```sh
-uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with tokenizers==0.23.2 \
+uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 \
+  --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with tokenizers==0.23.2 \
   python tools/usage_report.py --output .devstate/runs/<run-id>/evidence/usage \
   --tokenizer qwen3.8-27b=<dir>/tokenizer.json
 ```
@@ -316,7 +321,7 @@ uv run --locked python tools/check_docs.py --output .devstate/runs/<run-id>/evid
 | 작업 | 언제 | 무엇 | artifact (90일) |
 |---|---|---|---|
 | `lint` | 모든 PR, main push, 수동·주간 실행 | ruff, 문서 검사 | 문서 검사 결과, 실행 맥락 |
-| `platform` | Linux(`ubuntu-24.04`)·Windows(`windows-2025`)·macOS(`macos-26`), `lint`와 같은 때 | 플랫폼 스모크(`tools/platform_smoke.py --gate required`), 저장소 시험(`AELIX_ANALYTICS_TEST_INSTALL=1`, 배포본 end-to-end 포함), aelix 0.1.0b2 통합(CPython 3.12·3.11, [위의 다섯 시험 파일](#현재-개발-검증)), 사용량 보고서(`tools/usage_report.py`, CPython 3.12, 판정 없이 보고만), 런처 시험(CPython 3.11). Linux는 `browser` 의존성 그룹(Playwright)과 Chromium으로 저장한 공유본과 게시 대상 channel 페이지의 브라우저 E2E(`tests/test_publication_browser.py`·`tests/test_publish_browser.py`, `AELIX_ANALYTICS_TEST_BROWSER=chromium`, #20 PR5·#21 PR-3)를 돌립니다. 세 OS 모두 다른 계정이 게시 대상을 읽는지 봅니다(`tools/publish_access_check.py --account`, #21 PR-3). Linux에서는 필수이고, macOS·Windows에서 러너가 계정을 만들지 못하거나 그 계정으로 읽지 못하면(Windows는 그 계정의 로그온 토큰을 얻어 읽습니다) `not_run`으로 적습니다. Windows는 루프백 SMB 공유에도 게시합니다(`--smb`). Windows는 저장소 시험 뒤에 네이티브 콘솔 시험(`tests/test_windows_console.py`, 단계 따로)을, 시험 레그의 마지막에 LongPathsEnabled를 0으로 바꾸고 긴 경로 시험(`tests/test_windows_long_paths.py`)을 새 프로세스로 한 번 더 돌립니다 | 레그별 JUnit, 스모크 JSON(러너 설정 포함), 사용량 보고서(`usage/`: JSON·MD·`texts/`), 시험이 관찰해 남긴 것(`evidence/`, `evidence-long-paths-off/`, aelix 통합 레그의 `evidence-aelix-py3.12/`·`evidence-aelix-py3.11/`; 콘솔 사례는 단언하는 것까지 모두), 다른 계정의 읽기(`publish-access.json`), 인터프리터, aelix 환경의 배포판 목록, 실행 맥락 |
+| `platform` | Linux(`ubuntu-24.04`)·Windows(`windows-2025`)·macOS(`macos-26`), `lint`와 같은 때 | 플랫폼 스모크(`tools/platform_smoke.py --gate required`), 저장소 시험(`AELIX_ANALYTICS_TEST_INSTALL=1`, 배포본 end-to-end 포함), aelix 0.1.0b2 통합(CPython 3.12·3.11, [위의 여섯 시험 파일](#현재-개발-검증)), 사용량 보고서(`tools/usage_report.py`, CPython 3.12, 판정 없이 보고만), 런처 시험(CPython 3.11). Linux는 `browser` 의존성 그룹(Playwright)과 Chromium으로 저장한 공유본과 게시 대상 channel 페이지의 브라우저 E2E(`tests/test_publication_browser.py`·`tests/test_publish_browser.py`, `AELIX_ANALYTICS_TEST_BROWSER=chromium`, #20 PR5·#21 PR-3)를 돌립니다. 세 OS 모두 다른 계정이 게시 대상을 읽는지 봅니다(`tools/publish_access_check.py --account`, #21 PR-3). Linux에서는 필수이고, macOS·Windows에서 러너가 계정을 만들지 못하거나 그 계정으로 읽지 못하면(Windows는 그 계정의 로그온 토큰을 얻어 읽습니다) `not_run`으로 적습니다. Windows는 루프백 SMB 공유에도 게시합니다(`--smb`). Windows는 저장소 시험 뒤에 네이티브 콘솔 시험(`tests/test_windows_console.py`, 단계 따로)을, 시험 레그의 마지막에 LongPathsEnabled를 0으로 바꾸고 긴 경로 시험(`tests/test_windows_long_paths.py`)을 새 프로세스로 한 번 더 돌립니다 | 레그별 JUnit, 스모크 JSON(러너 설정 포함), 사용량 보고서(`usage/`: JSON·MD·`texts/`), 시험이 관찰해 남긴 것(`evidence/`, `evidence-long-paths-off/`, aelix 통합 레그의 `evidence-aelix-py3.12/`·`evidence-aelix-py3.11/`; 콘솔 사례는 단언하는 것까지 모두), 다른 계정의 읽기(`publish-access.json`), 인터프리터, aelix 환경의 배포판 목록, 실행 맥락 |
 | `floor` | `platform`과 같은 OS | `actions/setup-python`의 CPython 3.11에서 표준 라이브러리만으로 플랫폼 스모크(`--stdlib-only`) | 스모크 JSON, 실행 맥락 |
 
 - 세 OS를 모든 PR·main push·수동 실행(`workflow_dispatch`)·매주 월요일 03:17 UTC 실행에서 돌립니다(2026-10-21 소유자 결정, #22).
@@ -324,7 +329,7 @@ uv run --locked python tools/check_docs.py --output .devstate/runs/<run-id>/evid
   그 전(비공개 저장소)에는 macOS를 `ci:macos` 라벨·수동·주간 실행에서만 돌렸고, 그 시기의 기록은 라벨 실행을 인용합니다.
   주간 실행(2026-10-19, `d9413a7`)에서 작업 시간은 `platform` Linux 13분, Windows 47분, macOS 22분이었습니다.
 - 고정한 도구: uv `0.11.19`(`astral-sh/setup-uv`), `floor`의 CPython `3.11`(`actions/setup-python`), 격리 레그의 pytest·pytest-timeout은
-  `uv.lock`과 같은 번호, aelix는 `0.1.0b2`. Actions는 commit SHA로 고정하고, Dependabot이 Actions의 새 버전을 매달 PR로 올립니다
+  `uv.lock`과 같은 번호, aelix는 `0.1.0b2`(aelix가 같은 번호로 고정하는 세 패키지도 명령에 적음, #219). Actions는 commit SHA로 고정하고, Dependabot이 Actions의 새 버전을 매달 PR로 올립니다
   (`.github/dependabot.yml`). aelix·Python 의존성은 지원 계약의 고정값이라 Dependabot이 올리지 않습니다. 위 명령과 고정값이 CI와
   같은지는 `tests/test_ci_workflow.py`가 봅니다.
 - 시험 레그 하나가 실패해도 다음 레그는 돌고 작업은 실패로 끝납니다. 개발 환경의 sync가 실패하면 `platform`의 시험 레그는 돌지

@@ -160,8 +160,12 @@ CONDITIONS_SCHEMA = "aelix-analytics.model-eval-conditions/1"
 SCRIPT_SCHEMA = "aelix-analytics.model-eval-script/1"
 
 AELIX_VERSION = "0.1.0b2"
+# aelix pins these to its own pre-release, which uv before 0.12 takes only for a requirement on its
+# command line now that they have final releases (Issue #219): the command names all four.
+AELIX_PARTS = ("aelix-agent-core", "aelix-ai", "aelix-coding-agent")
 AELIX_COMMAND = ("uv", "run", "--isolated", "--no-project", "--python", "3.12", "--with",
-                 f"aelix=={AELIX_VERSION}", "aelix")
+                 f"aelix=={AELIX_VERSION}",
+                 *(arg for part in AELIX_PARTS for arg in ("--with", f"{part}=={AELIX_VERSION}")), "aelix")
 # The Python of that environment, for the launcher of a model that uses the caller's aelix login.
 AELIX_PYTHON = (*AELIX_COMMAND[:-1], "python")
 LAUNCHER = Path(__file__).resolve().parent / "model_eval_aelix.py"

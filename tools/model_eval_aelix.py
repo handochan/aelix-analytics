@@ -3,10 +3,10 @@
     python tools/model_eval_aelix.py [--lifeline FD --report FD] [--redact-run DIR] [--redact-work DIR]
                                      AUTH_FILE [aelix arguments ...]
 
-tools/model_eval.py starts this with the Python that has aelix (uv run --with aelix==0.1.0b2 python)
-for a model whose configuration says its credentials come from aelix's own login (auth.source
-aelix_login, e.g. the openai-codex provider's ChatGPT login), with AELIX_CODING_AGENT_DIR set to the
-run's agent directory.
+tools/model_eval.py starts this with the Python that has aelix (uv run --with aelix==0.1.0b2 and the
+three packages it pins, python) for a model whose configuration says its credentials come from aelix's
+own login (auth.source aelix_login, e.g. the openai-codex provider's ChatGPT login), with
+AELIX_CODING_AGENT_DIR set to the run's agent directory.
 
 aelix 0.1.0b2 keeps its state in one agent directory: AELIX_CODING_AGENT_DIR, else ~/.aelix/agent
 (cli/config.py get_agent_dir), holds settings.json, trust.json, models.json, update_check.json and

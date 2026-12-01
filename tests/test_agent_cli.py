@@ -17,8 +17,9 @@ command, are each registered before and after this one, and what ran is written 
 aelix keeps the last result a user_bash handler returns, of any kind). What was seen is kept as observations (AELIX_ANALYTICS_TEST_EVIDENCE_DIR,
 issue-13-writer/agent-cli-*) for the measurement record. Run with aelix, as tests/test_extension.py:
 
-    uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2 --with pytest==9.1.1
-        --with pytest-timeout==2.4.0 python -m pytest -q -p no:cacheprovider --timeout 300
+    uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2
+        --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2
+        --with pytest==9.1.1 --with pytest-timeout==2.4.0 python -m pytest -q -p no:cacheprovider --timeout 300
         --timeout-method=thread tests/test_agent_cli.py
 """
 
