@@ -599,7 +599,7 @@ def test_the_model_is_told_the_kit_s_command_line_is_its_and_what_is_the_user_s(
 
 
 def test_aelix_s_own_command_context_opens_the_panel_once_a_ui_is_bound(lab, tmp_path):
-    """aelix 0.1.0b2's loader registers the command, and its harness builds the command's context
+    """aelix's loader registers the command, and its harness builds the command's context
     (make_command_context, as its command dispatch does): headless, has_ui is False and the bare command
     is the status; with a UI bound the panel opens on that UI."""
     from aelix_agent_core.harness.core import AgentHarness, AgentHarnessOptions

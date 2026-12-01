@@ -5,7 +5,7 @@ The default tests build both artifacts and install the wheel, without its non-ex
 into fresh virtual environments on the entry-point floor and on 3.12. They need uv, and the network
 or uv's cache for the pinned build backend.
 
-AELIX_ANALYTICS_TEST_INSTALL=1 adds the end-to-end leg: aelix 0.1.0b2 from PyPI beside the wheel,
+AELIX_ANALYTICS_TEST_INSTALL=1 adds the end-to-end leg: aelix 0.1.1 from PyPI beside the wheel,
 aelix's own verify, status and loader, README's `uv tool install` lines, and a project driven through
 the installed `analytics` by real uv — which syncs an analysis environment, so it needs the network or
 a warm cache. The repository CI
@@ -50,12 +50,8 @@ spec.loader.exec_module(release_check)
 UV = shutil.which("uv")
 POSIX = os.name != "nt"
 FLOOR, CURRENT = "3.11", "3.12"
-AELIX = "aelix==0.1.0b2"
-# aelix 0.1.0b2 pins these three to its own pre-release. Since they have final releases (0.1.0,
-# 2026-11-25), uv before 0.12 takes that pre-release only for a requirement named on its command line,
-# so every install of aelix here names all four, as README does (Issue #219).
-AELIX_PARTS = ("aelix-agent-core==0.1.0b2", "aelix-ai==0.1.0b2", "aelix-coding-agent==0.1.0b2")
-WITH_AELIX = [AELIX, *(arg for part in AELIX_PARTS for arg in ("--with", part))]
+AELIX_VERSION = "0.1.1"
+AELIX = f"aelix=={AELIX_VERSION}"
 ANALYSIS = ("duckdb", "polars", "pyarrow", "numpy", "pandas", "matplotlib", "plotly", "pygments",
             "markdown_it")
 E2E = os.environ.get("AELIX_ANALYTICS_TEST_INSTALL") == "1"
@@ -577,7 +573,7 @@ LOAD_PROBE = textwrap.dedent("""
 
 def with_aelix(tmp_path: Path, dist: dict, python: str) -> Path:
     venv = installed(tmp_path, dist["wheel"], python)
-    ok([UV, "pip", "install", "--quiet", "--python", venv_python(venv), AELIX, *AELIX_PARTS])
+    ok([UV, "pip", "install", "--quiet", "--python", venv_python(venv), AELIX])
     return venv
 
 
@@ -844,7 +840,7 @@ def test_the_readme_s_uv_tool_install_routes(dist, tmp_path):
     work.mkdir()
     ok([analytics, "init", "proj", "--title", "도구 설치본"], cwd=work, env=env)
     assert "도구 설치본" in ok([analytics, "status"], cwd=work / "proj", env=env).stdout
-    ok([UV, "tool", "install", "--python", CURRENT, *WITH_AELIX, "--with", dist["wheel"]], cwd=tmp_path,
+    ok([UV, "tool", "install", "--python", CURRENT, AELIX, "--with", dist["wheel"]], cwd=tmp_path,
        env=env)
     aelix = shutil.which("aelix", path=tools["UV_TOOL_BIN_DIR"])
     assert aelix is not None, sorted(os.listdir(tools["UV_TOOL_BIN_DIR"]))
@@ -1108,7 +1104,7 @@ def test_aelix_takes_the_extension_and_its_command_from_an_index(dist, previous,
     cwd.mkdir()
     with package_index(tmp_path / "index", previous) as index:
         indexed = {**env, "UV_INDEX": index.url}
-        ok([UV, "tool", "install", "--python", CURRENT, *WITH_AELIX, "--with", "aelix-analytics",
+        ok([UV, "tool", "install", "--python", CURRENT, AELIX, "--with", "aelix-analytics",
             "--with-executables-from", "aelix-analytics"], cwd=tmp_path, env=indexed)
         aelix = tool_bin(tools, "aelix")
         verify = ok([aelix, "extension", "verify", "aelix-analytics"], cwd=cwd, env=env).stdout
@@ -1120,9 +1116,9 @@ def test_aelix_takes_the_extension_and_its_command_from_an_index(dist, previous,
     python = tool_python(tools, "aelix")
     site = purelib(python, env)
     assert installed_files(site) == wheel_files(dist["wheel"], core.KIT_VERSION)
-    assert "aelix==0.1.0b2" in ok([UV, "pip", "freeze", "--python", python], env=env).stdout
+    assert AELIX in ok([UV, "pip", "freeze", "--python", python], env=env).stdout
     listed = ok([UV, "tool", "list"], cwd=tmp_path, env=env).stdout
-    assert re.search(r"^aelix v0\.1\.0b2\n- aelix\n- analytics$", listed, re.M), listed
+    assert re.search(rf"^aelix v{re.escape(AELIX_VERSION)}\n- aelix\n- analytics$", listed, re.M), listed
     tool_bin(tools, "analytics")
     loaded = ok([python, "-c", LOAD_PROBE, cwd, env["AELIX_CODING_AGENT_DIR"]], cwd=cwd, env=env)
     seen = json.loads(loaded.stdout.splitlines()[-1])
@@ -1139,7 +1135,7 @@ def test_a_newer_wheel_file_replaces_the_earlier_one(dist, previous, tmp_path):
     """README: to change wheels, run the same `uv tool install` line with the new file. Over the
     earlier kit's wheel, nothing of the earlier one is left, alone or beside aelix."""
     env, tools = tool_env(tmp_path)
-    for name, line in (("aelix-analytics", []), ("aelix", [*WITH_AELIX, "--with"])):
+    for name, line in (("aelix-analytics", []), ("aelix", [AELIX, "--with"])):
         for wheel in (previous, dist["wheel"]):
             ok([UV, "tool", "install", "--python", CURRENT, *line, wheel], cwd=tmp_path, env=env)
         site = purelib(tool_python(tools, name), env)
@@ -1180,12 +1176,13 @@ def test_aelix_s_extension_commands_upgrade_a_wheel_and_remove_it(dist, previous
     """`aelix extension install <wheel>` (README) in aelix's uv tool environment, which has no pip:
     the earlier wheel's tools make a project, installing this wheel replaces every file of the
     earlier one, the extension carries the project on, and `aelix extension remove` leaves nothing.
-    aelix 0.1.0b2 records each wheel path as a source and names only the first, so `aelix extension
-    update` puts the earlier wheel back; README says to install the new file instead."""
+    aelix 0.1.1 keeps the last install of a name as its source, so `aelix extension update` installs
+    that wheel file again: it fetches no newer one (0.1.0b2 put the first, earlier wheel back). The
+    user guide says to install a new file instead."""
     env, tools = tool_env(tmp_path)
     work = tmp_path / "work"
     work.mkdir()
-    ok([UV, "tool", "install", "--python", CURRENT, *WITH_AELIX], cwd=tmp_path, env=env)
+    ok([UV, "tool", "install", "--python", CURRENT, AELIX], cwd=tmp_path, env=env)
     aelix, python = tool_bin(tools, "aelix"), tool_python(tools, "aelix")
     site = purelib(python, env)
 
@@ -1220,9 +1217,8 @@ def test_aelix_s_extension_commands_upgrade_a_wheel_and_remove_it(dist, previous
     assert kits == sorted([PREVIOUS_VERSION, core.KIT_VERSION]), kits
 
     extension("update", "aelix-analytics", "--yes")
-    assert listed_versions(extension("list")) == [PREVIOUS_VERSION]
-    extension("install", dist["wheel"], "--yes")
     assert listed_versions(extension("list")) == [core.KIT_VERSION]
+    assert installed_files(site) == wheel_files(dist["wheel"], core.KIT_VERSION)
     extension("remove", "aelix-analytics", "--yes")
     assert listed_versions(extension("list")) == []
     assert installed_files(site) == {"files": {}, "dist_info": []}
@@ -1236,7 +1232,7 @@ def test_aelix_installs_updates_and_removes_the_extension_by_name(dist, previous
     env, tools = tool_env(tmp_path)
     cwd = tmp_path / "cwd"
     cwd.mkdir()
-    ok([UV, "tool", "install", "--python", CURRENT, *WITH_AELIX], cwd=tmp_path, env=env)
+    ok([UV, "tool", "install", "--python", CURRENT, AELIX], cwd=tmp_path, env=env)
     aelix = tool_bin(tools, "aelix")
     site = purelib(tool_python(tools, "aelix"), env)
 

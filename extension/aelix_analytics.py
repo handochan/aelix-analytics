@@ -135,8 +135,8 @@ OLD_FLAG = "--lab-project"
 def _refuse_old_names(argv) -> None:
     """Stop the load, before anything is registered, when an old name of something this file read is
     given: an environment variable (core.RENAMED_ENV; AELIX_LAB_KIT only where this file read it, which
-    the installed module never did) or the old flag on aelix's command line. aelix 0.1.0b2 takes a flag
-    nobody registered without a word (cli/args.py), and get_flag answers None for it, so the old flag
+    the installed module never did) or the old flag on aelix's command line. aelix (0.1.0b2, 0.1.1) takes a
+    flag nobody registered without a word (cli/args.py), and get_flag answers None for it, so the old flag
     would be ignored and the project picked from the working directory instead: the record would land
     in another project. The command line is what aelix was started with; a host that embeds aelix
     without one has no flag to give either. Its tokens are read as they are, without aelix's parser,
@@ -1371,7 +1371,7 @@ TOOLS = [
 #
 # The kit's command line records AELIX_ANALYTICS_ACTOR as its author (declared), and `human`
 # (inferred) when it is not set. An aelix agent runs it through aelix's bash tool, whose child gets a
-# copy of the aelix process's environment on every call (aelix 0.1.0b2, the design's R9 probe), so
+# copy of the aelix process's environment on every call (aelix 0.1.0b2 in the design's R9 probe; 0.1.1), so
 # this extension puts the author there: `agent`, and this session. A person's `!`/`!!` command gets the
 # same environment, so for a line that is one kit command the user_bash handler hands aelix its own
 # local shell with AELIX_ANALYTICS_ACTOR=human for that command alone. A record of origin, not
@@ -1961,7 +1961,7 @@ async def on_before_agent_start(event, ctx):
     # The shells the agent's commands run in carry this session from here (design 4.2).
     put_the_session_in_the_environment(STATE["session"])
     # The first prompt of a session: a project found where aelix started (Issue #169). Here, not at
-    # session_start: aelix 0.1.0b2 starts a session before its TUI binds the UI, so a question
+    # session_start: aelix (0.1.0b2, 0.1.1) starts a session before its TUI binds the UI, so a question
     # asked then could not be shown.
     await activate_found_project(ctx)
     # The shells the agent's commands run in reach this session's project from here as well.
@@ -2998,13 +2998,21 @@ def settings_text() -> str:
 
 
 def _discover_project_skill(directory):
+    from importlib import metadata
+
     from aelix_agent_core.harness.skills import load_skills
 
     loaded = load_skills([directory])
     expected = directory / "SKILL.md"
     found = [skill for skill in loaded.skills if Path(skill.file_path) == expected]
+    # The loader that ran, as installed: the label once named the host it was written against
+    # (aelix 0.1.0b2) whatever aelix loaded the extension (Issue #221).
+    try:
+        loader = f"aelix-agent-core {metadata.version('aelix-agent-core')} load_skills"
+    except metadata.PackageNotFoundError:
+        loader = "aelix-agent-core (version not found) load_skills"
     return {"result": "pass" if found else "failed", "scope": "project",
-            "loader": "aelix 0.1.0b2 load_skills", "files": [str(expected)],
+            "loader": loader, "files": [str(expected)],
             "diagnostics": [str(value) for value in loaded.diagnostics]}
 
 
@@ -3020,7 +3028,7 @@ def _discover_project_skill(directory):
 # a publish, a project added to the trust list, the setting that uses unknown projects without
 # asking, an asset's registration.
 
-# A page fits aelix 0.1.0b2's dialog on a 24-row, 80-column terminal: the dialog takes at most the
+# A page fits aelix's dialog (0.1.0b2, 0.1.1) on a 24-row, 80-column terminal: the dialog takes at most the
 # terminal's rows less 5, and its frame, title, choices, counter and hint take about 8 of them.
 PANEL_WIDTH = 64  # cells of a line
 PANEL_LINES = 8  # lines of a page

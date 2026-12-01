@@ -1,7 +1,6 @@
 """Extension tests. Run with an interpreter that has aelix installed, as CONTRIBUTING.md and the CI do:
 
-    uv run --isolated --no-project --python 3.12 --with aelix==0.1.0b2
-        --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2
+    uv run --isolated --no-project --python 3.12 --with aelix==0.1.1
         --with pytest==9.1.1 --with pytest-timeout==2.4.0 python -m pytest -q -p no:cacheprovider --timeout 300
         --timeout-method=thread tests/test_extension.py
 
@@ -133,7 +132,7 @@ def test_loaded_asset_reader_keeps_host_import_boundary():
 
 @pytest.mark.parametrize("argv", [["--lab-project", "/a/project"], ["--lab-project=/a/project"]])
 def test_the_real_loader_shows_the_old_flag_as_a_load_error(monkeypatch, argv):
-    """Owner's decision (2026-10-05/06): aelix 0.1.0b2 takes the unregistered --lab-project without a
+    """Owner's decision (2026-10-05/06): aelix (0.1.0b2, 0.1.1) takes the unregistered --lab-project without a
     word, so the extension's load fails with the new flag's name instead of picking the project from
     the working directory; nothing is registered."""
     from aelix_coding_agent.extensions.loader import load_extensions
@@ -636,7 +635,7 @@ def test_no_line_without_a_project_this_kit_writes_or_for_another_tool(lab, tmp_
 
 
 def test_the_real_host_gives_the_model_the_line_after_the_bash_result(tmp_path, monkeypatch):
-    """Issue #170 through aelix 0.1.0b2 itself: its loader loads this file, a harness built from it runs
+    """Issue #170 through aelix itself: its loader loads this file, a harness built from it runs
     the agent loop with aelix's bash tool and a scripted model (no provider, no network), one bash
     call a turn. The tool results the model reads on its last turn are what the bash tool gave for
     each command, unchanged and with the same error state, and after them the line: in full for the
@@ -732,7 +731,7 @@ def loaded_module(extension):
 
 
 def harness_run(tmp_path, root, commands, *, extra=(), cwd=None, prepare=None):
-    """aelix 0.1.0b2's loader loads this file (and `extra` extension files), a harness built from them runs
+    """aelix's loader loads this file (and `extra` extension files), a harness built from them runs
     the agent loop with aelix's bash tool (in `cwd`, the project by default) and a scripted model, one bash
     call a turn. Gives the tool results the model read on its last turn and the loaded extensions."""
     from aelix_agent_core.harness.core import AgentHarness, AgentHarnessOptions
@@ -783,7 +782,7 @@ def host_project(tmp_path, monkeypatch):
 
 
 def test_the_real_host_records_an_observed_activity_and_tells_the_model(host_project, tmp_path):
-    """Issue #171 through aelix 0.1.0b2 itself (its loader, its harness, its bash tool, a scripted model): a
+    """Issue #171 through aelix itself (its loader, its harness, its bash tool, a scripted model): a
     Python script run outside the kit is recorded as an observed activity and the model is told so with its
     id after the result it read unchanged; `ls` is neither recorded nor told; a `cp` into data/ is recorded
     for the file it changed that no run recorded, and told so without saying the command wrote it."""
@@ -1629,7 +1628,7 @@ def test_a_command_before_the_first_prompt_asks_as_the_prompt_would(started_abov
 
 
 def test_aelix_s_own_hook_context_asks_through_the_ui_aelix_bound(started_above, tmp_path):
-    """aelix 0.1.0b2's harness, not a stand-in context: before_agent_start gets aelix's ExtensionContext,
+    """aelix's harness, not a stand-in context: before_agent_start gets aelix's ExtensionContext,
     whose has_ui is False headless (-p, json, rpc: nothing is asked or activated) and True once a UI is
     bound (the TUI binds its own before the first prompt), and the question goes to that UI."""
     from aelix_agent_core.harness.core import AgentHarness, AgentHarnessOptions
@@ -2329,7 +2328,7 @@ def test_a_record_is_kept_whole_or_refused_never_cut(lab):
 
 
 def test_a_gap_record_from_the_model_is_stopped_before_and_by_the_tool(lab):
-    """design 2.8: the tool's kind enum is writer.RECORD_KINDS, which has no `gap`. aelix 0.1.0b2
+    """design 2.8: the tool's kind enum is writer.RECORD_KINDS, which has no `gap`. aelix 0.1.1
     checks a call's arguments against the tool's schema before the tool runs (the agent loop's
     validate_tool_arguments), so the model is shown the enum, workflow_feedback in it. A call that
     reaches the tool all the same (a host that does not check) is refused as bad_kind naming
@@ -3491,7 +3490,7 @@ def test_registered_skill_only_asset_is_discovered_by_the_pinned_host_loader_in_
         matches = [s for s in result.skills if s.name == "denominator-rule"]
         assert len(matches) == 1 and not result.diagnostics
         assert matches[0].file_path == str(directory / "SKILL.md")
-        return {"result": "pass", "scope": "project", "loader": "aelix 0.1.0b2 load_skills",
+        return {"result": "pass", "scope": "project", "loader": "aelix-agent-core load_skills",
                 "name": matches[0].name}
 
     result = core.register_asset(project, proposed["id"], name="denominator-rule", origin=ORIGIN,

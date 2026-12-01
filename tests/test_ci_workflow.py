@@ -8,8 +8,9 @@ same:
 - the pytest and pytest-timeout the isolated legs install (`--with pytest==…`) and the ones uv.lock
   holds, so updating the lock cannot leave those legs on other versions, and the guide's commands;
 - the aelix version: one in every leg, the same in the guide's and the READMEs' commands (English and
-  Korean, Issue #209), and every command that installs aelix names, at that version, the three
-  packages aelix pins to it (Issue #219);
+  Korean, Issue #209) and in every other command of theirs and the user guide's that installs aelix,
+  inline ones included (Issue #221). The model harness and the human run keep their own aelix, one
+  version in both, and name the three packages a pre-release aelix pins (Issue #219);
 - the aelix legs: every test module that skips itself without aelix (a module-level
   `pytest.importorskip("aelix_coding_agent")`) is in both legs, and the guide's command runs the same
   files. A module left out runs nowhere: the development environment has no aelix, so it skips there
@@ -113,11 +114,11 @@ def test_one_aelix_version_in_the_ci_the_guide_and_the_readme():
         assert set(re.findall(r"aelix==([^\s`]+)", "\n".join(commands(readme)))) == pins
 
 
-# aelix 0.1.0b2 pins these to its own pre-release, and they have final releases since 2026-11-25. The
-# CI's uv (before 0.12) then takes that pre-release only for a requirement named on its command line, so
-# a command that installs aelix without them finds no solution (Issue #219, scheduled run 46346832829).
-AELIX_PARTS = ("aelix-agent-core", "aelix-ai", "aelix-coding-agent")
 USER_GUIDE = (PACK / "docs" / "USER-GUIDE.md").read_text(encoding="utf-8")
+# A pre-release aelix pins these three to its own version. Once they have final releases (0.1.0,
+# 2026-11-25), uv before 0.12 takes that pre-release only for a requirement named on its command line,
+# so a command that installs aelix 0.1.0b2 without them finds no solution (Issue #219).
+AELIX_PARTS = ("aelix-agent-core", "aelix-ai", "aelix-coding-agent")
 # uv's options that take a value as the next word (`--opt value`; `--opt=value` is one word).
 VALUED = {"--with", "--with-executables-from", "--python", "--with-requirements"}
 
@@ -155,25 +156,35 @@ def tool(name: str):
     return module
 
 
-def test_every_aelix_command_names_the_packages_aelix_pins():
-    """Each CI step, each ```sh line and inline `uv …` of the guide, the READMEs and the user guide,
-    and the commands the model harness and the human run build, that installs aelix names the three at
-    aelix's version among the options uv reads (before `uv run`'s program). docs/SUPPORT.md is left
-    out: its rows quote the commands of past evidence. The harness's dry run skips, not fails, when
-    uv cannot resolve its command (tests/test_model_eval.py), so the CI would not show that one."""
-    model_eval, human_e2e = tool("model_eval"), tool("human_e2e")
-    sources = {"ci.yml": workflow_commands(),
-               "tools/model_eval.py": [shlex.join(model_eval.AELIX_COMMAND), shlex.join(model_eval.AELIX_PYTHON)],
-               "tools/human_e2e.py": [shlex.join(["uv", "tool", "install", *human_e2e.WITH_AELIX])]}
+def test_every_aelix_command_installs_the_ci_s_aelix():
+    """Each CI step, and each ```sh line and inline `uv …` of the guide, the READMEs and the user
+    guide, that installs aelix installs the one version the CI's legs run: the supported host
+    (Issue #221). docs/SUPPORT.md is left out: its rows quote the commands of past evidence."""
+    [pin] = set(re.findall(r"aelix==([^\s`]+)", RUN))
+    sources = {"ci.yml": workflow_commands()}
     for name, text in (("CONTRIBUTING.md", GUIDE), ("README.md", READMES[0]), ("README.ko.md", READMES[1]),
                        ("docs/USER-GUIDE.md", USER_GUIDE)):
         sources[name] = commands(text) + inline_commands(text)
     for source, lines in sources.items():
-        installs = [(line, found) for line in lines if (found := aelix_requirements(line))]
-        assert installs, source
-        for line, (version, named) in installs:
+        versions = {line: found[0] for line in lines if (found := aelix_requirements(line))}
+        assert versions, source
+        assert set(versions.values()) == {pin}, (source, versions)
+
+
+def test_the_model_harness_names_what_its_aelix_pins():
+    """The model harness and the human run keep their own aelix, the condition of the measurements
+    recorded with them (Issue #221): one version in both, and, for a pre-release, the three packages it
+    pins at that version among the options uv reads. The harness's dry run skips, not fails, when uv
+    cannot resolve its command (tests/test_model_eval.py), so the CI would not show a missing one."""
+    model_eval, human_e2e = tool("model_eval"), tool("human_e2e")
+    lines = [shlex.join(model_eval.AELIX_COMMAND), shlex.join(model_eval.AELIX_PYTHON),
+             shlex.join(["uv", "tool", "install", *human_e2e.WITH_AELIX])]
+    for line in lines:
+        version, named = aelix_requirements(line)
+        assert version == model_eval.AELIX_VERSION, line
+        if re.search(r"[a-z]", version):  # a pre-release: 0.1.0b2, 1.0rc1
             missing = {f"{part}=={version}" for part in AELIX_PARTS} - named
-            assert not missing, (source, sorted(missing), line)
+            assert not missing, (sorted(missing), line)
 
 
 def test_the_aelix_check_reads_versions_and_positions_exactly():
@@ -181,10 +192,11 @@ def test_the_aelix_check_reads_versions_and_positions_exactly():
     want = {f"{part}==0.1.0b2" for part in AELIX_PARTS}
     assert aelix_requirements(f"uv run --isolated --with aelix==0.1.0b2 {pins} python x.py") == ("0.1.0b2", want)
     assert aelix_requirements(f"uv tool install --python 3.12 aelix==0.1.0b2 {pins} --with w.whl")[1] >= want
-    assert aelix_requirements("uv run --with=aelix==0.1.0b2 python") == ("0.1.0b2", set())
+    assert aelix_requirements("uv run --with=aelix==0.1.1 python") == ("0.1.1", set())
     quoted = aelix_requirements("uv tool install aelix==0.1.0b2 --with 'aelix-ai==0.1.0b2' --with=b==1")
     assert quoted == ("0.1.0b2", {"aelix-ai==0.1.0b2", "b==1"}), quoted
     assert aelix_requirements("uv tool install --python 3.12 aelix-analytics") is None
+    assert aelix_requirements("uv run --with aelix-ai==0.1.1 python") is None
     # A near version is another requirement; a --with after `uv run`'s program is the program's.
     near = aelix_requirements("uv run --with aelix==0.1.0b2 --with aelix-ai==0.1.0b20 python")
     assert near == ("0.1.0b2", {"aelix-ai==0.1.0b20"}), near

@@ -173,6 +173,10 @@ def test_human_asset_command_registers_only_project_skill_with_real_loader(host_
     original = (project.root / "draft/SKILL.md").read_bytes()
     result = json.loads(asyncio.run(module.analytics_command(f"assets register {proposed['id']} --name denominator-rule", ctx)))
     assert result["registered"] and result["registration"]["loader_discovery"]["result"] == "pass"
+    # The loader is named as installed, not as the host the extension was written against (#221).
+    from importlib import metadata
+    loader = f"aelix-agent-core {metadata.version('aelix-agent-core')} load_skills"
+    assert result["registration"]["loader_discovery"]["loader"] == loader, result["registration"]
     assert (project.root / ".aelix/skills/denominator-rule/SKILL.md").read_bytes() == original
 
 

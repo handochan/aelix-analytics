@@ -12,7 +12,7 @@ kit이 보이는 글(Workspace·도구 응답·오류·새 프로젝트 템플�
 
 ## 필요한 것
 
-직접 분석에 필요한 것: [uv](https://docs.astral.sh/uv/)(PATH 또는 `AELIX_ANALYTICS_UV`). Aelix 연동에는 추가로 aelix 0.1.0b2 이상이 필요합니다.
+직접 분석에 필요한 것: [uv](https://docs.astral.sh/uv/)(PATH 또는 `AELIX_ANALYTICS_UV`). Aelix 연동에는 추가로 aelix가 필요합니다(확인한 판은 0.1.1, [지원 범위](SUPPORT.md#aelix)).
 지원 플랫폼은 Linux·macOS·Windows를 목표로 합니다. 측정한 조합(Windows는 Windows Server 2025의 한 구성)과 Windows의 한계, 아직 실행하지 않은 것(사람이 누른 콘솔 키, Windows의 실제 aelix 세션, 문서를 실제로 여는 프로그램 등)은 [현재 계약](CONTRACTS.md)의 F·G절에 있습니다. Python·운영체제·aelix·설치 경로별로 실제 설치·실행한 범위와 그 증거는 [지원 범위](SUPPORT.md)에 있습니다. Windows 콘솔의 Ctrl+C·Ctrl+Break는 의사 콘솔과 고전 콘솔에서 측정했습니다. Windows에서 알아 둘 것은 [Windows에서 쓸 때](#windows에서-쓸-때)에 있습니다.
 분석 라이브러리는 **프로젝트마다 자기 uv 환경**에 설치되며 aelix 환경은 건드리지 않습니다.
 새 프로젝트의 템플릿은 보안 수정이 필요한 라이브러리에 하한을 둡니다(kit 0.32.0부터 `pillow>=13`, [#131](https://github.com/handochan/aelix-analytics/issues/131)).
@@ -30,12 +30,10 @@ kit은 이미 만든 프로젝트의 Pillow를 올리지 않습니다. 이전 ki
 PACK=/path/to/aelix-analytics                          # 이 저장소를 받은 위치
 cd $PACK && uv build                                   # dist/aelix_analytics-<버전>-py3-none-any.whl
 uv tool install --python 3.12 dist/aelix_analytics-<버전>-py3-none-any.whl        # 사람용 `analytics` (Windows: analytics.exe)
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
+uv tool install --python 3.12 aelix==0.1.1 --with dist/aelix_analytics-<버전>-py3-none-any.whl   # aelix와 함께
 ```
 
 `<버전>`은 체크아웃의 `pyproject.toml`에 있는 버전입니다(README의 명령에는 이 버전의 파일 이름이 있습니다).
-aelix 0.1.0b2는 `aelix-agent-core`·`aelix-ai`·`aelix-coding-agent`를 같은 베타로 고정합니다. 이 패키지들에 정식판이 나왔으므로(2026-11-25)
-aelix를 설치하는 줄은 네 패키지를 모두 적습니다. 적지 않으면 uv 0.12 미만은 그 베타를 설치하지 못하고 `No solution found`로 끝납니다.
 
 새 wheel로 바꿀 때는 같은 줄을 새 파일로 다시 실행합니다. 이전 wheel의 파일은 남지 않습니다.
 
@@ -45,8 +43,8 @@ aelix를 설치하는 줄은 네 패키지를 모두 적습니다. 적지 않으
   [현재 계약](CONTRACTS.md)의 F절에 있습니다. Python 3.11 이상이면 됩니다. 분석은 프로젝트의 uv 환경(Python 3.12 이상)에서 돕니다.
 - aelix 환경에 설치하면 aelix가 entry point로 확장을 찾습니다. `aelix extension verify aelix-analytics`가 `BOUND`를
   보여 줍니다. `aelix extension install <wheel> --yes`로도 설치할 수 있고, `aelix extension remove aelix-analytics --yes`가
-  지웁니다. 새 wheel로 바꿀 때도 새 파일을 `aelix extension install`로 설치하세요. aelix 0.1.0b2의 `aelix extension update`는
-  경로로 설치한 wheel을 새로 받지 않고, 처음 설치한 경로의 wheel을 다시 설치합니다(이전 버전으로 돌아감).
+  지웁니다. 새 wheel로 바꿀 때도 새 파일을 `aelix extension install`로 설치하세요. aelix 0.1.1의 `aelix extension update`는
+  경로로 설치한 wheel을 새로 받지 않고, 마지막으로 설치한 경로의 wheel을 다시 설치합니다.
 - aelix와 같은 환경에서 `analytics`도 쓰려면 위 aelix 줄에 `--with-executables-from aelix-analytics`를 더해 설치합니다. `analytics`를 따로 설치하면 kit이 두 벌이 되므로 둘을 함께 업그레이드하세요.
 - 설치본을 업그레이드한 뒤에는 aelix를 다시 시작하세요(`/reload`로는 새 코드가 로드되지 않습니다).
 - aelix를 다시 설치하면(`install.sh`, `uv tool install --force aelix`) 함께 넣은 이 wheel이 빠집니다. 다시 설치하세요.
@@ -60,10 +58,10 @@ PyPI의 배포본은 이름으로 설치합니다. 게시한 버전과 그 파�
 
 ```sh
 uv tool install --python 3.12 aelix-analytics                    # 사람용 `analytics`
-uv tool install --python 3.12 aelix==0.1.0b2 --with aelix-agent-core==0.1.0b2 --with aelix-ai==0.1.0b2 --with aelix-coding-agent==0.1.0b2 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
+uv tool install --python 3.12 aelix==0.1.1 --with aelix-analytics --with-executables-from aelix-analytics   # aelix와 함께, 같은 kit의 `analytics`
 ```
 
-- 업그레이드: `uv tool upgrade aelix-analytics`, aelix와 함께 설치했으면 `uv tool upgrade aelix`(aelix 0.1.0b2는 그대로 두고
+- 업그레이드: `uv tool upgrade aelix-analytics`, aelix와 함께 설치했으면 `uv tool upgrade aelix`(aelix 0.1.1은 그대로 두고
   aelix-analytics와, aelix가 범위로만 요구하는 의존성을 올립니다). aelix 안에서 `aelix extension install aelix-analytics --yes`로 설치했으면
   `aelix extension update aelix-analytics --yes`가 새 버전을 받습니다. 업그레이드한 뒤에는 aelix를 다시 시작하세요.
 - 제거: `uv tool uninstall aelix-analytics`, `uv tool uninstall aelix`(함께 넣은 확장과 `analytics`까지), 또는
@@ -294,7 +292,7 @@ analytics status`처럼 다른 명령과 합친 줄, `$HOME`·`$'…'`처럼 셸
 패턴·중괄호가 따옴표 밖에 든 줄(`*.csv`·`{a,b}`), PowerShell이 단어를 POSIX 셸과 달리 나누는 줄(`'a'b`·`-p3.12`·`a,b`·`@x`), `uv run -m aelix_analytics`·`sudo analytics`·PowerShell의 모든 스트림 리디렉션(`*> log.txt`·`*>&1`)·끝의
 `&`·`;`처럼 판정이 받지 않는 형태의 kit 기록은 `agent`입니다). aelix 밖의 에이전트(다른 코딩 에이전트, 자동화)가 `analytics`나 SDK를 부르게 한다면 그 에이전트의 셸에
 `AELIX_ANALYTICS_ACTOR=agent`를 설정하세요. 설정하지 않으면 사람의 기록(`human`·`inferred`)으로 남습니다. 출처 기록이지 인증이 아닙니다.
-한계: aelix 0.1.0b2는 `!` 명령에 대한 확장들의 답 가운데 마지막 것 하나만 씁니다. 그래서 `!` 명령을 막거나 다른 실행기(샌드박스·원격
+한계: aelix 0.1.1은 `!` 명령에 대한 확장들의 답 가운데 마지막 것 하나만 씁니다. 그래서 `!` 명령을 막거나 다른 실행기(샌드박스·원격
 실행 등)로 돌리는 확장이 이 확장보다 먼저 등록되면, **줄 전체가 kit 명령 하나인 `!` 명령에 한해 이 확장이 그 확장의 막음이나 실행기를
 덮어 aelix의 로컬 셸로 돌립니다**(막힌 kit 명령도 돌아 기록을 씁니다). `;`·`&&`·`|` 등으로 다른 명령과 합친 줄, 판정이 열어 두는 줄과
 kit을 부르지 않는 줄은 그 확장의 답대로입니다. 소유자가 덮는 범위를 그 kit 명령 하나로 줄여 처리기를 두기로 했습니다(2026-10-09). 판정 규칙과 순서별 동작은
