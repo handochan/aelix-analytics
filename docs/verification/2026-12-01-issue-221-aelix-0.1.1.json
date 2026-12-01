@@ -2,7 +2,7 @@
   "record_kind": "aelix-analytics-host-move-verification",
   "observed_at": "2026-12-01",
   "issue": "https://github.com/handochan/aelix-analytics/issues/221",
-  "pull_request": null,
+  "pull_request": "https://github.com/handochan/aelix-analytics/pull/222",
   "host": {
     "from": "aelix 0.1.0b2",
     "to": "aelix 0.1.1 (PyPI 2026-11-26; aelix-agent-core, aelix-ai, aelix-coding-agent ==0.1.1)"
@@ -236,12 +236,15 @@
         "command": "uv run --isolated --no-project --python 3.12 --with aelix==0.1.1 --with pytest==9.1.1 --with pytest-timeout==2.4.0 python -m pytest … (the six aelix test files)",
         "result": "1118 passed",
         "source": "882d5cd (before any change of this Issue)",
-        "uv": "0.11.19"
+        "uv": "0.11.19",
+        "log": ".devstate/runs/f28f06b5-9a32-45c8-b436-22d59daa4c4e/evidence/aelix-0.1.1-py3.12-at-882d5cd.txt (local, not committed)"
       },
       {
         "command": "AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest tests/test_packaging.py",
         "uv": "0.13.10",
-        "result": "first run: 34 passed, 1 failed, 1 skipped: test_aelix_s_extension_commands_upgrade_a_wheel_and_remove_it expected 0.1.0b2's update (the first wheel back) and got 0.32.1; the test now asserts 0.1.1's behaviour"
+        "result": "first run: 34 passed, 1 failed, 1 skipped: test_aelix_s_extension_commands_upgrade_a_wheel_and_remove_it expected 0.1.0b2's update (the first wheel back) and got 0.32.1; the test now asserts 0.1.1's behaviour",
+        "source": "a40324f's tree before commit (the first run), uv 0.13.10",
+        "log": ".devstate/runs/f28f06b5-9a32-45c8-b436-22d59daa4c4e/evidence/packaging-e2e-uv0.13.10-aelix0.1.1-first.txt (local)"
       },
       {
         "command": "tools/model_eval.py run --model dry-run --task T06 --aelix-command '<uv run … --with aelix==V … aelix>'",
@@ -249,9 +252,48 @@
         "result": {
           "aelix 0.1.1": "success; 16 tools in the first request: aelix_status, job, job_stop, the extension's six, read, bash, edit, write, grep, find, ls",
           "aelix 0.1.0b2": "success; 14 tools: the same without job and job_stop"
-        }
+        },
+        "source": "a40324f's tree before commit",
+        "log": ".devstate/runs/f28f06b5-9a32-45c8-b436-22d59daa4c4e/evidence/dry-run-offered-tools.json (local)"
+      },
+      {
+        "command": "AELIX_ANALYTICS_TEST_INSTALL=1 uv run --locked pytest (the whole repository suite)",
+        "uv": "0.13.10",
+        "source": "a40324f",
+        "result": "3501 passed, 134 skipped, 0 failed (the six aelix files skip without aelix; their legs ran apart)",
+        "log": ".devstate/runs/f28f06b5-9a32-45c8-b436-22d59daa4c4e/evidence/full-suite-a40324f.txt (local)"
       }
     ]
+  },
+  "ci": {
+    "what": "the repository CI on the PR head",
+    "run": "https://github.com/handochan/aelix-analytics/actions/runs/46547373455",
+    "source": "7596394",
+    "date": "2026-12-01",
+    "host": "aelix 0.1.1; uv 0.13.10",
+    "conclusion": "success: all seven required checks (lint, platform and floor on the three systems)",
+    "attempts": [
+      "attempt 1: platform · windows-2025 failed: its 'Repository tests' step reached the workflow's 45-minute step timeout at 64% (2034 passed, 330 skipped, no test failed). Runner image the same as #220's run (20261111.635); every segment of the run about twice as slow as #220's, while the cancelled run on a40324f (the same uv and aelix) reached 57% in 22.5 minutes against #220's 19.2 and this attempt's 38.3. Read as a slow runner.",
+      "attempt 2: only that job rerun; success, its 'Repository tests' step in 37 minutes"
+    ],
+    "results": {
+      "ubuntu-24.04": {
+        "repository tests (AELIX_ANALYTICS_TEST_INSTALL=1)": "3500 passed, 114 skipped",
+        "aelix 0.1.1 integration, CPython 3.12": "1119 passed",
+        "aelix 0.1.1 integration, CPython 3.11": "1119 passed"
+      },
+      "macos-26": {
+        "repository tests (AELIX_ANALYTICS_TEST_INSTALL=1)": "3501 passed, 113 skipped",
+        "aelix 0.1.1 integration, CPython 3.12": "1119 passed",
+        "aelix 0.1.1 integration, CPython 3.11": "1119 passed"
+      },
+      "windows-2025 (attempt 2)": {
+        "repository tests (AELIX_ANALYTICS_TEST_INSTALL=1)": "3296 passed, 350 skipped",
+        "aelix 0.1.1 integration, CPython 3.12": "1119 passed, 1 skipped (tests/test_extension.py: the POSIX shells and PowerShell found by path; skipped on Windows in #220's run too)",
+        "aelix 0.1.1 integration, CPython 3.11": "1119 passed, 1 skipped (the same)"
+      }
+    },
+    "packaging_skips": "tests/test_packaging.py skipped its AELIX_ANALYTICS_TEST_DIST leg on every system (the tests build the files) and, on Windows, the stand-in-uv test (Windows starts only an .exe)"
   },
   "source_reading": {
     "what": "the 0.1.0b2 and 0.1.1 wheels from PyPI, read (not run) for each aelix behaviour the documents cite",
@@ -279,7 +321,28 @@
   "not_run": [
     "installing the published 0.32.1 with aelix 0.1.1 on Linux and Windows: the PR's CI runs this checkout's wheel with aelix 0.1.1 on the three systems (tests/test_packaging.py), not the published file",
     "a real model through aelix 0.1.1: the model harness stays on aelix 0.1.0b2, the condition of the recorded measurements",
-    "an interactive aelix 0.1.1 session, background bash with the extension, aelix extension restore",
+    "an interactive aelix 0.1.1 session (its approval dialogs included), background bash with the extension, aelix extension restore",
     "aelix 0.1.0"
-  ]
+  ],
+  "after_review": {
+    "tui_extra": {
+      "what": "aelix's interactive screen is its [tui] extra (prompt-toolkit, rich); 0.1.0b2's was too",
+      "runs": [
+        {
+          "uv": "0.13.10"
+        },
+        {
+          "uv": "0.11.19"
+        }
+      ],
+      "results": [
+        "aelix==0.1.1 --with aelix-analytics --with-executables-from aelix-analytics: `from aelix_coding_agent.modes import run_tui` fails in aelix's environment",
+        "the #220 line (aelix==0.1.0b2 and the three pins) installs the 0.1.0b2 family; `uv tool upgrade aelix` keeps it",
+        "running uv tool install --python 3.12 \"aelix[tui]==0.1.1\" --with aelix-analytics --with-executables-from aelix-analytics again moves the family to 0.1.1 with aelix-analytics 0.32.1; the TUI imports; aelix --version 0.1.1; verify BOUND"
+      ],
+      "log": ".devstate/runs/f28f06b5-9a32-45c8-b436-22d59daa4c4e/evidence/tui-and-move-uv0.13.10.json, tui-and-move-uv0.11.19.json (local)"
+    },
+    "approval_read": "0.1.1 builtin/permission.py and tools/provenance.py: a tool aelix did not build is mutating: asked in the interactive screen unless yolo, blocked in plan, not asked headless (read, not run); 0.1.0b2 gated by name (bash, write, edit) only",
+    "background_notice": "the extension's #170 line for a Python bash call with run_in_background says it was only started (tests/test_extension.py, a hook event with that argument)"
+  }
 }
